@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
+import HomeHeroCarousel from "@/components/HomeHeroCarousel";
 import {
   Briefcase,
   Building2,
@@ -190,23 +191,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section aria-label="Website design promotion" className="w-full bg-white">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="relative block aspect-[1366/768] w-full overflow-hidden focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-blue-700"
-          >
-            <Image
-              src="/baner1.webp"
-              alt="Apne business ko banayein 24/7 online with Shree Shyam website and Google services"
-              fill
-              priority
-              sizes="100vw"
-              className="object-contain"
-            />
-          </a>
-        </section>
+        <HomeHeroCarousel />
 
         <section id="services" className="scroll-mt-8 px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
           <div className="mx-auto max-w-7xl">
