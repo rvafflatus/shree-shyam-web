@@ -6,22 +6,22 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const slides = [
   {
-    src: "/baner1.webp",
-    alt: "Apne business ko banayein 24/7 online with Shree Shyam website and Google services",
-    label: "Business website banner",
+    src: "/images/slide-1.webp",
+    alt: "Apne business ko apni professional website ke saath 24/7 online banayein",
+    label: "24/7 online business banner",
   },
   {
-    src: "/images/slide1.webp",
+    src: "/images/slide-2.webp",
     alt: "Meesho, Amazon aur Flipkart par online selling services by Aflatus",
     label: "Online selling banner",
   },
   {
-    src: "/images/slide2.png",
-    alt: "Rajasthan e-Mitra services by Aflatus",
+    src: "/images/slide-3.png",
+    alt: "Rajasthan e-Mitra ki sabhi online citizen services by Aflatus",
     label: "e-Mitra services poster",
   },
   {
-    src: "/images/slide3.webp",
+    src: "/images/slide-4.webp",
     alt: "Digital marketing and marketplace growth services by Aflatus",
     label: "Digital growth banner",
   },
