@@ -12,8 +12,8 @@ const slides = [
   },
   {
     src: "/images/slide-2.webp",
-    alt: "Meesho, Amazon aur Flipkart par online selling services by Aflatus",
-    label: "Online selling banner",
+    alt: "Meesho, Amazon aur Flipkart par online selling aur marketplace growth services by Aflatus",
+    label: "Online selling and marketplace growth",
   },
   {
     src: "/images/slide-3.png",
