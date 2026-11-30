@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
-import HomeServiceSlider from "@/components/HomeServiceSlider";
 import {
   Briefcase,
   Building2,
@@ -191,100 +190,22 @@ export default function Home() {
       </header>
 
       <main>
-        <HomeServiceSlider />
-        <section className="relative isolate overflow-hidden bg-slate-50">
-          <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
-            <div className="absolute -right-36 -top-40 h-[32rem] w-[32rem] rounded-full bg-blue-100/70 blur-3xl" />
-            <div className="absolute -bottom-56 left-0 h-[30rem] w-[30rem] rounded-full bg-amber-100/60 blur-3xl" />
-          </div>
-          <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:px-8 lg:py-32">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/80 px-4 py-2 text-sm font-semibold text-blue-800 shadow-sm">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Your trusted local service partner
-              </span>
-              <h1 className="mt-7 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
-                One partner for{" "}
-                <span className="text-blue-800">business, digital, solar, PCB, property</span>{" "}
-                &amp; lifestyle services.
-              </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">
-                From business compliance and clean energy to travel and celebrations,
-                Shree Shyam brings the services you need together in one place.
-              </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <a
-                  href="#services"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-800 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
-                >
-                  Explore Our Services
-                  <span aria-hidden="true">↓</span>
-                </a>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-base font-semibold text-slate-700 transition hover:border-green-200 hover:text-green-700"
-                >
-                  <WhatsAppIcon className="h-5 w-5 text-green-600" />
-                  Talk to our team
-                </a>
-              </div>
-              <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-slate-200 pt-6 text-sm font-medium text-slate-600">
-                <span><strong className="mr-2 text-blue-800">09</strong>service areas</span>
-                <span><strong className="mr-2 text-blue-800">01</strong>trusted partner</span>
-                <span><strong className="mr-2 text-emerald-700">Local</strong>support you can reach</span>
-              </div>
-            </div>
-
-            <div className="relative mx-auto w-full max-w-lg">
-              <div className="absolute -inset-5 rounded-[2rem] bg-gradient-to-br from-blue-100 via-white to-amber-100 blur-xl" />
-              <div className="relative overflow-hidden rounded-[1.75rem] border border-white bg-white p-6 shadow-2xl shadow-slate-900/10 sm:p-8">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-5">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-500">SHREE SHYAM</p>
-                    <p className="mt-1 text-xl font-bold text-slate-950">Services at a glance</p>
-                  </div>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-2xl" aria-hidden="true">
-                    ✦
-                  </span>
-                </div>
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  {services.map((service) => (
-                    "href" in service ? (
-                      <Link
-                        key={service.id}
-                        href={service.href}
-                        className="col-span-2 flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-blue-200 hover:bg-blue-50/50"
-                      >
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${service.gradient} text-white`}>
-                          <service.icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-                        </span>
-                        <span className="text-sm font-semibold leading-snug text-slate-700">{service.title}</span>
-                      </Link>
-                    ) : (
-                      <a
-                        key={service.id}
-                        href={`#${service.id}`}
-                        className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition hover:border-blue-200 hover:bg-blue-50/50"
-                      >
-                        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br ${service.gradient} text-white`}>
-                          <service.icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-                        </span>
-                        <span className="text-sm font-semibold leading-snug text-slate-700">{service.title}</span>
-                      </a>
-                    )
-                  ))}
-                </div>
-                <div className="mt-5 flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-emerald-700">
-                    <WhatsAppIcon className="h-4 w-4" />
-                  </span>
-                  <span>Friendly guidance, just one message away.</span>
-                </div>
-              </div>
-            </div>
-          </div>
+        <section aria-label="Website design promotion" className="w-full bg-white">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative block aspect-[1366/768] w-full overflow-hidden focus-visible:outline-4 focus-visible:outline-offset-[-4px] focus-visible:outline-blue-700"
+          >
+            <Image
+              src="/baner1.webp"
+              alt="Apne business ko banayein 24/7 online with Shree Shyam website and Google services"
+              fill
+              priority
+              sizes="100vw"
+              className="object-contain"
+            />
+          </a>
         </section>
 
         <section id="services" className="scroll-mt-8 px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
