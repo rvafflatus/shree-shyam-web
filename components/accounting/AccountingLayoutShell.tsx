@@ -234,7 +234,10 @@ export default function AccountingLayoutShell({
       onChangeCapture={blockDemoRouteChange}
       onSubmitCapture={blockDemoFormSubmit}
     >
-      <AccountingSidebar onSignOut={() => void signOutFromAccounting()} />
+      <AccountingSidebar
+        onSignOut={() => void signOutFromAccounting()}
+        showPhoneApprovals={isAdmin}
+      />
       <div className="min-h-screen min-w-0 lg:ml-64">
         {isDemo && (
           <div

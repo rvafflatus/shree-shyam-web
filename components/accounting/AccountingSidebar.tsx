@@ -9,9 +9,10 @@ type NavIconName =
   | 'parties'
   | 'items'
   | 'purchases'
-  | 'reports';
+  | 'reports'
+  | 'phones';
 
-const navigation: { label: string; href: string; icon: NavIconName }[] = [
+const navigation: { label: string; href: string; icon: NavIconName; adminOnly?: boolean }[] = [
   { label: 'Overview', href: '/admin/accounting', icon: 'overview' },
   { label: 'Invoices', href: '/admin/accounting/invoices', icon: 'invoices' },
   { label: 'Parties', href: '/admin/accounting/parties', icon: 'parties' },
@@ -22,6 +23,7 @@ const navigation: { label: string; href: string; icon: NavIconName }[] = [
     icon: 'purchases',
   },
   { label: 'Reports', href: '/admin/accounting/reports', icon: 'reports' },
+  { label: 'Phone approvals', href: '/admin/phones', icon: 'phones', adminOnly: true },
 ];
 
 function NavIcon({ name }: { name: NavIconName }) {
@@ -36,6 +38,8 @@ function NavIcon({ name }: { name: NavIconName }) {
       'M3 4h2l2.4 11.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6 M10 21h.01 M18 21h.01',
     reports:
       'M4 19V5 M4 19h17 M8 15l4-4 3 2 5-6 M8 8h.01 M12 11h.01 M15 13h.01 M20 7h.01',
+    phones:
+      'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2',
   };
 
   return (
@@ -56,8 +60,10 @@ function NavIcon({ name }: { name: NavIconName }) {
 
 export default function AccountingSidebar({
   onSignOut,
+  showPhoneApprovals,
 }: {
   onSignOut: () => void;
+  showPhoneApprovals: boolean;
 }) {
   const pathname = usePathname();
 
@@ -99,7 +105,7 @@ export default function AccountingSidebar({
         <p className="hidden px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 lg:block">
           Workspace
         </p>
-        {navigation.map((item) => {
+        {navigation.filter((item) => !item.adminOnly || showPhoneApprovals).map((item) => {
           const isActive =
             item.href === '/admin/accounting'
               ? pathname === item.href

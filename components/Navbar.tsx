@@ -1,14 +1,38 @@
 // components/Navbar.tsx
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false)
+  const categoryMenuRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+
+  useEffect(() => {
+    if (!isCategoryOpen) return
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!categoryMenuRef.current?.contains(event.target as Node)) {
+        setIsCategoryOpen(false)
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setIsCategoryOpen(false)
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isCategoryOpen])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -55,6 +79,34 @@ export default function Navbar() {
             <Link href="/login" className="text-sm font-semibold text-gray-700 hover:text-blue-600 transition">
               B2B Portal Login
             </Link>
+            <div className="relative" ref={categoryMenuRef}>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={isCategoryOpen}
+                onClick={() => setIsCategoryOpen((open) => !open)}
+                className="inline-flex items-center gap-1 text-sm font-semibold text-gray-700 hover:text-blue-600 transition"
+              >
+                Category
+                <span aria-hidden="true" className="text-xs">▾</span>
+              </button>
+              {isCategoryOpen && (
+                <div
+                  role="menu"
+                  aria-label="Categories"
+                  className="absolute right-0 top-full z-50 mt-2 min-w-36 rounded-xl border border-gray-100 bg-white p-2 shadow-lg"
+                >
+                  <Link
+                    href="/phones"
+                    role="menuitem"
+                    onClick={() => setIsCategoryOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    Phone
+                  </Link>
+                </div>
+              )}
+            </div>
             <Link href="/cart" className="relative p-2 text-gray-700 hover:text-blue-600">
               🛒 <span className="absolute top-0 right-0 bg-amber-600 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center font-bold">0</span>
             </Link>
@@ -94,6 +146,7 @@ export default function Navbar() {
           <Link href="/category/wall-posters" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Wall Posters</Link>
           <Link href="/category/services" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Digital Services</Link>
           <Link href="/login" onClick={() => setIsOpen(false)} className="block text-blue-600 font-semibold py-1">B2B Portal Login</Link>
+          <Link href="/phones" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Phone</Link>
           <Link href="/cart" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Cart (0)</Link>
         </div>
       )}
