@@ -49,6 +49,22 @@ function formatPrice(value: number | string) {
     : String(value)
 }
 
+function getApprovedPhotoPath(imageUrl: string | null) {
+  if (!imageUrl) return null
+
+  const marker = '/storage/v1/object/public/approved-phone-photos/'
+  const markerIndex = imageUrl.indexOf(marker)
+  if (markerIndex < 0) return null
+
+  const encodedPath = imageUrl.slice(markerIndex + marker.length).split('?')[0]
+  try {
+    return decodeURIComponent(encodedPath)
+  } catch (error) {
+    if (error instanceof URIError) return null
+    throw error
+  }
+}
+
 export default function PhoneApprovals() {
   const router = useRouter()
   const [supabase] = useState(createClient)
@@ -63,6 +79,7 @@ export default function PhoneApprovals() {
   const [actionError, setActionError] = useState('')
   const [approvingId, setApprovingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [deletingApprovedId, setDeletingApprovedId] = useState<string | null>(null)
 
   const loadSubmissions = useCallback(async () => {
     setIsLoading(true)
@@ -289,6 +306,52 @@ export default function PhoneApprovals() {
     }
   }
 
+  async function deleteApprovedPhone(phone: ApprovedPhone) {
+    if (!window.confirm(`Permanently remove ${phone.brand} ${phone.model} from Buy Phones?`)) {
+      return
+    }
+
+    setDeletingApprovedId(phone.id)
+    setActionError('')
+
+    try {
+      const { data: imageUrl, error } = await supabase.rpc(
+        'delete_approved_phone_listing',
+        { phone_id: phone.id },
+      )
+
+      if (error) {
+        setActionError(`Unable to remove ${phone.brand} ${phone.model}: ${error.message}`)
+        return
+      }
+
+      setApprovedPhones((current) => current.filter((entry) => entry.id !== phone.id))
+
+      if (typeof imageUrl === 'string') {
+        const photoPath = getApprovedPhotoPath(imageUrl)
+        if (photoPath) {
+          const { error: photoDeleteError } = await supabase.storage
+            .from(approvedPhotoBucket)
+            .remove([photoPath])
+
+          if (photoDeleteError) {
+            setActionError(
+              `The listing was removed, but its photo could not be deleted: ${photoDeleteError.message}`,
+            )
+          }
+        }
+      }
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to remove this approved phone. Please try again.',
+      )
+    } finally {
+      setDeletingApprovedId(null)
+    }
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut()
     if (error) {
@@ -463,6 +526,14 @@ export default function PhoneApprovals() {
                       {[phone.storage_capacity, phone.condition].filter(Boolean).join(' · ') || 'Details not provided'}
                     </p>
                     <p className="mt-2 text-lg font-bold text-slate-900">{formatPrice(phone.price)}</p>
+                    <button
+                      type="button"
+                      onClick={() => void deleteApprovedPhone(phone)}
+                      disabled={deletingApprovedId !== null || approvingId !== null || deletingId !== null}
+                      className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {deletingApprovedId === phone.id ? 'Removing...' : 'Delete listing'}
+                    </button>
                   </div>
                 </article>
               ))}
