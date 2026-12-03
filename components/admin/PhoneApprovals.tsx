@@ -24,6 +24,17 @@ type Submission = {
   photo_url?: string
 }
 
+type ApprovedPhone = {
+  id: string
+  brand: string
+  model: string
+  storage_capacity: string | null
+  condition: string | null
+  price: number | string
+  image_url: string | null
+  created_at: string
+}
+
 const photoBucket = 'old-phone-photos'
 const approvedPhotoBucket = 'approved-phone-photos'
 
@@ -45,9 +56,13 @@ export default function PhoneApprovals() {
   const [isCheckingAccess, setIsCheckingAccess] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const [submissions, setSubmissions] = useState<Submission[]>([])
+  const [approvedPhones, setApprovedPhones] = useState<ApprovedPhone[]>([])
+  const [isLoadingApproved, setIsLoadingApproved] = useState(false)
+  const [approvedLoadError, setApprovedLoadError] = useState('')
   const [pageError, setPageError] = useState('')
   const [actionError, setActionError] = useState('')
   const [approvingId, setApprovingId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const loadSubmissions = useCallback(async () => {
     setIsLoading(true)
@@ -94,6 +109,31 @@ export default function PhoneApprovals() {
     }
   }, [supabase])
 
+  const loadApprovedPhones = useCallback(async () => {
+    setIsLoadingApproved(true)
+    setApprovedLoadError('')
+
+    try {
+      const { data, error } = await supabase
+        .from('public_approved_phones')
+        .select('id, brand, model, storage_capacity, condition, price, image_url, created_at')
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        setApprovedLoadError(`Unable to load approved phones: ${error.message}`)
+        return
+      }
+
+      setApprovedPhones((data ?? []) as ApprovedPhone[])
+    } catch (error) {
+      setApprovedLoadError(
+        error instanceof Error ? error.message : 'Unable to load approved phones.',
+      )
+    } finally {
+      setIsLoadingApproved(false)
+    }
+  }, [supabase])
+
   useEffect(() => {
     let isActive = true
 
@@ -116,7 +156,7 @@ export default function PhoneApprovals() {
         setSession(currentSession)
         setIsCheckingAccess(false)
         if (isAccountingAdmin(currentSession.user)) {
-          await loadSubmissions()
+          await Promise.all([loadSubmissions(), loadApprovedPhones()])
         }
       } catch (error) {
         if (!isActive) return
@@ -131,7 +171,7 @@ export default function PhoneApprovals() {
     return () => {
       isActive = false
     }
-  }, [loadSubmissions, router, supabase])
+  }, [loadApprovedPhones, loadSubmissions, router, supabase])
 
   async function approveSubmission(submission: Submission) {
     setApprovingId(submission.id)
@@ -194,6 +234,7 @@ export default function PhoneApprovals() {
       }
 
       setSubmissions((current) => current.filter((entry) => entry.id !== submission.id))
+      await loadApprovedPhones()
     } catch (error) {
       setActionError(
         error instanceof Error
@@ -202,6 +243,49 @@ export default function PhoneApprovals() {
       )
     } finally {
       setApprovingId(null)
+    }
+  }
+
+  async function deleteSubmission(submission: Submission) {
+    if (!window.confirm(`Permanently delete the pending ${submission.brand} ${submission.model} submission?`)) {
+      return
+    }
+
+    setDeletingId(submission.id)
+    setActionError('')
+
+    try {
+      const { data: photoPath, error } = await supabase.rpc(
+        'delete_pending_old_phone_submission',
+        { submission_id: submission.id },
+      )
+
+      if (error) {
+        setActionError(`Unable to delete ${submission.brand} ${submission.model}: ${error.message}`)
+        return
+      }
+
+      setSubmissions((current) => current.filter((entry) => entry.id !== submission.id))
+
+      if (photoPath) {
+        const { error: photoDeleteError } = await supabase.storage
+          .from(photoBucket)
+          .remove([photoPath])
+
+        if (photoDeleteError) {
+          setActionError(
+            `The submission was deleted, but its photo could not be removed: ${photoDeleteError.message}`,
+          )
+        }
+      }
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to delete this submission. Please try again.',
+      )
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -305,17 +389,86 @@ export default function PhoneApprovals() {
                 </p>
                 <p className="mt-1 text-xs text-slate-500">Submitted {new Date(submission.created_at).toLocaleString()}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => void approveSubmission(submission)}
-                disabled={approvingId !== null}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {approvingId === submission.id ? 'Approving...' : 'Approve & publish'}
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
+                <button
+                  type="button"
+                  onClick={() => void approveSubmission(submission)}
+                  disabled={approvingId !== null || deletingId !== null}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {approvingId === submission.id ? 'Approving...' : 'Approve & publish'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void deleteSubmission(submission)}
+                  disabled={approvingId !== null || deletingId !== null}
+                  className="inline-flex min-h-11 items-center justify-center rounded-lg border border-red-200 bg-white px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deletingId === submission.id ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
             </article>
           ))}
         </div>
+
+        <section className="mt-12">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">Approved phones</h2>
+              <p className="mt-1 text-sm text-slate-600">These listings are visible in Buy Phones.</p>
+            </div>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
+              {approvedPhones.length} listed
+            </span>
+          </div>
+
+          {approvedLoadError && (
+            <div role="alert" className="mb-4 flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
+              <p>{approvedLoadError}</p>
+              <button type="button" onClick={() => void loadApprovedPhones()} className="shrink-0 font-semibold underline underline-offset-2">
+                Try again
+              </button>
+            </div>
+          )}
+          {isLoadingApproved && (
+            <p role="status" className="py-8 text-center text-sm text-slate-600">Loading approved phones...</p>
+          )}
+          {!isLoadingApproved && !approvedLoadError && approvedPhones.length === 0 && (
+            <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              No phones have been approved yet.
+            </p>
+          )}
+          {!isLoadingApproved && !approvedLoadError && approvedPhones.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {approvedPhones.map((phone) => (
+                <article key={phone.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="relative flex h-44 items-center justify-center bg-slate-100 text-5xl">
+                    {phone.image_url ? (
+                      <Image
+                        src={phone.image_url}
+                        alt={`${phone.brand} ${phone.model}`}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-contain"
+                      />
+                    ) : (
+                      <span aria-label="No phone photo supplied">📱</span>
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">Published</p>
+                    <h3 className="mt-1 text-lg font-bold text-slate-900">{phone.brand} {phone.model}</h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {[phone.storage_capacity, phone.condition].filter(Boolean).join(' · ') || 'Details not provided'}
+                    </p>
+                    <p className="mt-2 text-lg font-bold text-slate-900">{formatPrice(phone.price)}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   )
