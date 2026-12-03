@@ -15,6 +15,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -62,6 +64,7 @@ export default function LoginPage() {
     event.preventDefault();
     setIsSubmitting(true);
     setErrorMessage('');
+    setSuccessMessage('');
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -88,6 +91,32 @@ export default function LoginPage() {
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to sign in. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handlePasswordResetRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setErrorMessage('');
+    setSuccessMessage('');
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      setSuccessMessage('If an account exists for this email, a password reset link is on its way.');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Unable to send a password reset email. Please try again.',
       );
     } finally {
       setIsSubmitting(false);
@@ -146,13 +175,18 @@ export default function LoginPage() {
           Shree Shyam Accounting
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
-          Sign in to your workspace
+          {isResettingPassword ? 'Reset your password' : 'Sign in to your workspace'}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Use your staff account, or explore reports in read-only Demo Mode.
+          {isResettingPassword
+            ? 'Enter your account email and we will send you a password reset link.'
+            : 'Use your staff account, or explore reports in read-only Demo Mode.'}
         </p>
 
-        <form className="mt-6 space-y-4" onSubmit={handlePasswordLogin}>
+        <form
+          className="mt-6 space-y-4"
+          onSubmit={isResettingPassword ? handlePasswordResetRequest : handlePasswordLogin}
+        >
           <div>
             <label
               htmlFor="login-email"
@@ -171,28 +205,46 @@ export default function LoginPage() {
               className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
             />
           </div>
-          <div>
-            <label
-              htmlFor="login-password"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-            />
-          </div>
+          {!isResettingPassword && (
+            <div>
+              <label
+                htmlFor="login-password"
+                className="mb-1 block text-sm font-medium text-slate-700"
+              >
+                Password
+              </label>
+              <input
+                id="login-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setIsResettingPassword(true);
+                  setErrorMessage('');
+                  setSuccessMessage('');
+                }}
+                className="mt-2 text-sm font-medium text-blue-700 hover:text-blue-800"
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
 
           {errorMessage && (
             <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
               {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
+              {successMessage}
             </p>
           )}
 
@@ -201,28 +253,52 @@ export default function LoginPage() {
             disabled={isSubmitting}
             className="w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60"
           >
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
+            {isSubmitting
+              ? isResettingPassword
+                ? 'Sending reset link...'
+                : 'Signing in...'
+              : isResettingPassword
+                ? 'Send reset link'
+                : 'Sign in'}
           </button>
+          {isResettingPassword && (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => {
+                setIsResettingPassword(false);
+                setErrorMessage('');
+                setSuccessMessage('');
+              }}
+              className="w-full text-sm font-medium text-slate-600 hover:text-slate-900 disabled:opacity-60"
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" />
-          OR
-          <span className="h-px flex-1 bg-slate-200" />
-        </div>
+        {!isResettingPassword && (
+          <>
+            <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" />
+              OR
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
 
-        <button
-          type="button"
-          disabled={isSubmitting}
-          onClick={() => void handleDemoLogin()}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:border-blue-300 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
-        >
-          <span aria-hidden="true">🔍</span>
-          {isSubmitting ? 'Starting demo...' : 'Try Demo — Read-Only'}
-        </button>
-        <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-          Demo sessions can view accounting records but cannot make changes.
-        </p>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void handleDemoLogin()}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 transition hover:border-blue-300 hover:bg-blue-100 disabled:cursor-wait disabled:opacity-60"
+            >
+              <span aria-hidden="true">🔍</span>
+              {isSubmitting ? 'Starting demo...' : 'Try Demo — Read-Only'}
+            </button>
+            <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+              Demo sessions can view accounting records but cannot make changes.
+            </p>
+          </>
+        )}
       </section>
     </main>
   );

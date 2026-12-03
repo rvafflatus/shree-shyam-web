@@ -31,6 +31,14 @@ Before deploying the demo login:
 
 If the demo account credentials are missing or invalid, or the database migration has not been applied, the login and data access errors are shown in the UI.
 
+## Password Recovery
+
+The login page includes a password reset flow. In Supabase, add the app's reset route to **Authentication → URL Configuration → Redirect URLs** for each environment, such as `http://localhost:3000/reset-password` for local development and `https://your-domain/reset-password` for production. Recovery emails must also be enabled and deliverable in the project's email settings.
+
+## Phone Marketplace Admin
+
+The admin review page is available at `/admin/phones`. Apply the phone marketplace migrations in order: `20261202161000_create_phone_marketplace.sql`, `20261202173000_add_phone_approval_workflow.sql`, `20261203140000_add_pending_phone_deletion.sql`, then `20261203150000_add_approved_phone_deletion.sql`. Admins can approve and publish pending submissions, permanently delete pending submissions or approved listings, and see the approved listings that appear in Buy Phones.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More
