@@ -31,6 +31,10 @@ Before deploying the demo login:
 
 If the demo account credentials are missing or invalid, or the database migration has not been applied, the login and data access errors are shown in the UI.
 
+## Password Recovery
+
+The login page includes a password reset flow. In Supabase, add the app's reset route to **Authentication → URL Configuration → Redirect URLs** for each environment, such as `http://localhost:3000/reset-password` for local development and `https://your-domain/reset-password` for production. Recovery emails must also be enabled and deliverable in the project's email settings.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More
