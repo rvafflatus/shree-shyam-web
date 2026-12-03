@@ -4,7 +4,7 @@ import PhoneMarketplace from '@/components/PhoneMarketplace'
 
 export const metadata: Metadata = {
   title: 'Phones | ShreeShyams.in',
-  description: 'Browse approved phones or submit an old phone for sale.',
+  description: 'Browse phones, sell an old phone, or add new store inventory.',
 }
 
 export default function PhonesPage() {
