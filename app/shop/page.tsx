@@ -37,6 +37,12 @@ const categories = [
     icon: "⚙️",
     link: "/category/motors-pumps"
   },
+  {
+    name: "Artificial Jewellery",
+    count: "Everyday & Occasion Wear",
+    icon: "💎",
+    link: "/artificial-jewellery"
+  },
 ]
 
 export default function Home() {
