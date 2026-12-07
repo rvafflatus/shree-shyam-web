@@ -63,7 +63,7 @@ export default function ServicesPage() {
           </p>
         </header>
 
-        <section aria-label="Online fillable forms" className="mb-8 grid gap-4 sm:grid-cols-2">
+        <section aria-label="Online fillable forms" className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Link
             href="/services/aaya-praman-patra"
             className="group flex flex-col items-start justify-between gap-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-white p-6 shadow-sm transition hover:border-blue-300 hover:shadow-md sm:flex-row sm:items-center sm:p-7"
@@ -101,6 +101,26 @@ export default function ServicesPage() {
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-emerald-800">
+              Open form <span aria-hidden="true">→</span>
+            </span>
+          </Link>
+          <Link
+            href="/services/jaati-praman-patra"
+            className="group flex flex-col items-start justify-between gap-5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-6 shadow-sm transition hover:border-amber-300 hover:shadow-md sm:flex-row sm:items-center sm:p-7"
+          >
+            <div className="flex items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-700 text-white">
+                <FileText aria-hidden="true" className="h-6 w-6" />
+              </span>
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Online form + print</span>
+                <h2 className="mt-1 text-xl font-bold text-slate-950">जाति प्रमाण पत्र भरें</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-600">
+                  Fill the general-category caste application, witness details, and affidavit.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-amber-800">
               Open form <span aria-hidden="true">→</span>
             </span>
           </Link>
