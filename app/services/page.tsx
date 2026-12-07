@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Quick Services & Document Portals | Shree Shyam",
@@ -60,6 +62,27 @@ export default function ServicesPage() {
             Open a trusted government portal below to access document and citizen services.
           </p>
         </header>
+
+        <Link
+          href="/services/aaya-praman-patra"
+          className="group mb-8 flex flex-col items-start justify-between gap-5 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-white p-6 shadow-sm transition hover:border-blue-300 hover:shadow-md sm:flex-row sm:items-center sm:p-7"
+        >
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-800 text-white">
+              <FileText aria-hidden="true" className="h-6 w-6" />
+            </span>
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-700">Online form + print</span>
+              <h2 className="mt-1 text-xl font-bold text-slate-950">आय का घोषणा-पत्र भरें</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                Enter applicant, family income, affidavit and witness details, then print the Hindi form.
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white transition group-hover:bg-blue-900">
+            Open form <span aria-hidden="true">→</span>
+          </span>
+        </Link>
 
         <section
           aria-label="Available service portals"
