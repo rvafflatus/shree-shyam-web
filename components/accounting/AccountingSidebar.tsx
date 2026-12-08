@@ -11,7 +11,8 @@ type NavIconName =
   | 'items'
   | 'purchases'
   | 'reports'
-  | 'phones';
+  | 'phones'
+  | 'jewellery';
 
 const navigation: { label: string; href: string; icon: NavIconName; adminOnly?: boolean }[] = [
   { label: 'Overview', href: '/admin/accounting', icon: 'overview' },
@@ -25,6 +26,7 @@ const navigation: { label: string; href: string; icon: NavIconName; adminOnly?: 
   },
   { label: 'Reports', href: '/admin/accounting/reports', icon: 'reports' },
   { label: 'Phone dashboard', href: '/admin/phones', icon: 'phones', adminOnly: true },
+  { label: 'Jewellery inventory', href: '/admin/jewellery', icon: 'jewellery', adminOnly: true },
 ];
 
 function NavIcon({ name }: { name: NavIconName }) {
@@ -41,6 +43,8 @@ function NavIcon({ name }: { name: NavIconName }) {
       'M4 19V5 M4 19h17 M8 15l4-4 3 2 5-6 M8 8h.01 M12 11h.01 M15 13h.01 M20 7h.01',
     phones:
       'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2',
+    jewellery:
+      'M12 2 20 9 12 22 4 9 12 2z M4 9h16 M9 9l3 13 3-13 M9 5l3 4 3-4',
   };
 
   return (
