@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import { isAccountingAdmin } from '@/utils/accounting/access'
@@ -80,6 +80,17 @@ export default function PhoneApprovals() {
   const [approvingId, setApprovingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deletingApprovedId, setDeletingApprovedId] = useState<string | null>(null)
+  const storePhoneFormRef = useRef<HTMLFormElement>(null)
+  const [newBrand, setNewBrand] = useState('')
+  const [newModel, setNewModel] = useState('')
+  const [newStorage, setNewStorage] = useState('')
+  const [newCondition, setNewCondition] = useState('Brand New')
+  const [newPrice, setNewPrice] = useState('')
+  const [newNotes, setNewNotes] = useState('')
+  const [newPhoto, setNewPhoto] = useState<File | null>(null)
+  const [isAddingPhone, setIsAddingPhone] = useState(false)
+  const [addPhoneError, setAddPhoneError] = useState('')
+  const [addPhoneSuccess, setAddPhoneSuccess] = useState('')
 
   const loadSubmissions = useCallback(async () => {
     setIsLoading(true)
@@ -189,6 +200,96 @@ export default function PhoneApprovals() {
       isActive = false
     }
   }, [loadApprovedPhones, loadSubmissions, router, supabase])
+
+  async function addStorePhone(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setIsAddingPhone(true)
+    setAddPhoneError('')
+    setAddPhoneSuccess('')
+
+    if (
+      newPhoto &&
+      (!['image/jpeg', 'image/png', 'image/webp'].includes(newPhoto.type) ||
+        newPhoto.size > 5 * 1024 * 1024)
+    ) {
+      setAddPhoneError('Choose a JPG, PNG, or WebP image no larger than 5 MB.')
+      setIsAddingPhone(false)
+      return
+    }
+
+    let uploadedPhotoPath: string | null = null
+
+    try {
+      let publicPhotoUrl: string | null = null
+      if (newPhoto) {
+        const extensionByType: Record<string, string> = {
+          'image/jpeg': 'jpg',
+          'image/png': 'png',
+          'image/webp': 'webp',
+        }
+        const extension = extensionByType[newPhoto.type]
+        uploadedPhotoPath = `${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage
+          .from(approvedPhotoBucket)
+          .upload(uploadedPhotoPath, newPhoto, {
+            contentType: newPhoto.type,
+            upsert: false,
+          })
+
+        if (uploadError) {
+          setAddPhoneError(`Unable to upload photo: ${uploadError.message}`)
+          return
+        }
+
+        publicPhotoUrl = supabase.storage
+          .from(approvedPhotoBucket)
+          .getPublicUrl(uploadedPhotoPath).data.publicUrl
+      }
+
+      const { error } = await supabase.rpc('create_store_phone_listing', {
+        p_brand: newBrand.trim(),
+        p_model: newModel.trim(),
+        p_storage_capacity: newStorage.trim(),
+        p_condition: newCondition,
+        p_price: Number(newPrice),
+        p_notes: newNotes.trim() || null,
+        p_public_photo_url: publicPhotoUrl,
+      })
+
+      if (error) {
+        if (uploadedPhotoPath) {
+          const { error: cleanupError } = await supabase.storage
+            .from(approvedPhotoBucket)
+            .remove([uploadedPhotoPath])
+          setAddPhoneError(
+            cleanupError
+              ? `Unable to add phone: ${error.message}. Photo cleanup also failed: ${cleanupError.message}`
+              : `Unable to add phone: ${error.message}`,
+          )
+        } else {
+          setAddPhoneError(`Unable to add phone: ${error.message}`)
+        }
+        return
+      }
+
+      setNewBrand('')
+      setNewModel('')
+      setNewStorage('')
+      setNewCondition('Brand New')
+      setNewPrice('')
+      setNewNotes('')
+      setNewPhoto(null)
+      storePhoneFormRef.current?.reset()
+      setAddPhoneSuccess('Phone added to the live Buy Phones inventory.')
+      await loadApprovedPhones()
+    } catch (error) {
+      setAddPhoneError(
+        error instanceof Error ? error.message : 'Unable to add phone. Please try again.',
+      )
+    } finally {
+      setIsAddingPhone(false)
+    }
+  }
 
   async function approveSubmission(submission: Submission) {
     setApprovingId(submission.id)
@@ -411,8 +512,8 @@ export default function PhoneApprovals() {
 
         <header className="mb-6 mt-5">
           <p className="text-sm font-semibold uppercase tracking-wide text-amber-700">Marketplace</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">Phone approvals</h1>
-          <p className="mt-2 text-sm text-slate-600">Review seller details and approve phones to publish them in Buy Phones.</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">Phone dashboard</h1>
+          <p className="mt-2 text-sm text-slate-600">Manage store inventory, review seller submissions, and publish phones to the customer storefront.</p>
         </header>
 
         {pageError && (
@@ -424,6 +525,68 @@ export default function PhoneApprovals() {
           </div>
         )}
         {actionError && <p role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{actionError}</p>}
+
+        <section className="mb-10 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-700">Store inventory</p>
+              <h2 className="mt-1 text-xl font-bold text-slate-900">Add a phone to the storefront</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">
+                New listings are published immediately on the customer Buy Phones page.
+              </p>
+            </div>
+            <Link href="/phones" className="text-sm font-semibold text-blue-700 hover:text-blue-900">
+              View storefront <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+
+          <form ref={storePhoneFormRef} className="space-y-5" onSubmit={addStorePhone}>
+            <fieldset className="grid gap-4 sm:grid-cols-2">
+              <legend className="mb-3 text-sm font-semibold text-slate-800">Phone details</legend>
+              <div>
+                <label htmlFor="store-phone-brand" className="mb-1 block text-sm font-medium text-slate-700">Brand</label>
+                <input id="store-phone-brand" required maxLength={80} value={newBrand} onChange={(event) => setNewBrand(event.target.value)} placeholder="e.g. Samsung" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+              </div>
+              <div>
+                <label htmlFor="store-phone-model" className="mb-1 block text-sm font-medium text-slate-700">Model</label>
+                <input id="store-phone-model" required maxLength={120} value={newModel} onChange={(event) => setNewModel(event.target.value)} placeholder="e.g. Galaxy S24" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+              </div>
+              <div>
+                <label htmlFor="store-phone-storage" className="mb-1 block text-sm font-medium text-slate-700">Storage / RAM</label>
+                <input id="store-phone-storage" required maxLength={80} value={newStorage} onChange={(event) => setNewStorage(event.target.value)} placeholder="e.g. 256 GB / 8 GB RAM" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+              </div>
+              <div>
+                <label htmlFor="store-phone-condition" className="mb-1 block text-sm font-medium text-slate-700">Condition</label>
+                <select id="store-phone-condition" value={newCondition} onChange={(event) => setNewCondition(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                  <option>Brand New</option>
+                  <option>Like New</option>
+                  <option>Excellent</option>
+                  <option>Good</option>
+                  <option>Fair</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="store-phone-price" className="mb-1 block text-sm font-medium text-slate-700">Price (₹)</label>
+                <input id="store-phone-price" required type="number" min="1" max="10000000" step="1" value={newPrice} onChange={(event) => setNewPrice(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+              </div>
+              <div>
+                <label htmlFor="store-phone-photo" className="mb-1 block text-sm font-medium text-slate-700">Phone photo (optional, max 5 MB)</label>
+                <input id="store-phone-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setNewPhoto(event.target.files?.[0] ?? null)} className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100" />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="store-phone-notes" className="mb-1 block text-sm font-medium text-slate-700">Notes (optional)</label>
+                <textarea id="store-phone-notes" maxLength={1000} rows={3} value={newNotes} onChange={(event) => setNewNotes(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+              </div>
+            </fieldset>
+
+            {addPhoneError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{addPhoneError}</p>}
+            {addPhoneSuccess && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{addPhoneSuccess}</p>}
+
+            <button type="submit" disabled={isAddingPhone} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60">
+              {isAddingPhone ? 'Adding phone...' : 'Add to live inventory'}
+            </button>
+          </form>
+        </section>
 
         {isLoading && <p role="status" className="py-12 text-center text-sm text-slate-600">Loading pending submissions...</p>}
         {!isLoading && !pageError && submissions.length === 0 && (

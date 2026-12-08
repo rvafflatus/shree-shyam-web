@@ -23,7 +23,7 @@ const navigation: { label: string; href: string; icon: NavIconName; adminOnly?: 
     icon: 'purchases',
   },
   { label: 'Reports', href: '/admin/accounting/reports', icon: 'reports' },
-  { label: 'Phone approvals', href: '/admin/phones', icon: 'phones', adminOnly: true },
+  { label: 'Phone dashboard', href: '/admin/phones', icon: 'phones', adminOnly: true },
 ];
 
 function NavIcon({ name }: { name: NavIconName }) {

@@ -112,6 +112,14 @@ export default function Navbar() {
                   >
                     Artificial Jewellery
                   </Link>
+                  <Link
+                    href="/customized-products"
+                    role="menuitem"
+                    onClick={() => setIsCategoryOpen(false)}
+                    className="block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    Customized Products
+                  </Link>
                 </div>
               )}
             </div>
@@ -156,6 +164,7 @@ export default function Navbar() {
           <Link href="/login" onClick={() => setIsOpen(false)} className="block text-blue-600 font-semibold py-1">B2B Portal Login</Link>
           <Link href="/phones" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Phone</Link>
           <Link href="/artificial-jewellery" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Artificial Jewellery</Link>
+          <Link href="/customized-products" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Customized Products</Link>
           <Link href="/cart" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Cart (0)</Link>
         </div>
       )}
