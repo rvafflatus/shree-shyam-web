@@ -249,26 +249,28 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="services" className="scroll-mt-8 px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+        <section id="services" className="scroll-mt-8 bg-slate-50 px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <div className="mx-auto mb-12 max-w-2xl text-center">
-              <span className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">How we can help</span>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            <div className="mx-auto mb-9 max-w-2xl text-center">
+              <span className="inline-flex items-center rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-blue-700 shadow-sm">
+                How we can help
+              </span>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
                 Services for every step forward
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-600">
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
                 Practical expertise and personal support for your business, home, and next adventure.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               {services.map((service, index) => (
                 <article
                   key={service.id}
                   id={service.id}
-                  className="group scroll-mt-8 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/10"
+                  className="group scroll-mt-8 flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_4px_18px_-12px_rgba(15,23,42,0.22)] transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/10"
                 >
-                  <div className={`relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br ${service.gradient}`}>
+                  <div className={`relative flex h-36 items-center justify-center overflow-hidden bg-gradient-to-br ${service.gradient}`}>
                     <Image
                       src={service.image}
                       alt=""
@@ -278,26 +280,26 @@ export default function Home() {
                     />
                     <span aria-hidden="true" className="absolute inset-0 bg-slate-950/35" />
                     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent" />
-                    <span className="absolute left-5 top-5 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+                    <span className="absolute left-4 top-4 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm">
                       {service.category}
                     </span>
-                    <span className="absolute right-5 top-5 text-sm font-semibold text-white/70">
+                    <span className="absolute right-4 top-4 text-xs font-semibold text-white/75">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <h3 className="min-h-14 text-xl font-bold leading-7 text-slate-950">
+                  <div className="flex flex-1 flex-col p-5">
+                    <h3 className="min-h-12 text-lg font-bold leading-6 text-slate-950">
                       {service.title}
                     </h3>
-                    <p className="mt-2 min-h-14 text-sm leading-6 text-slate-600">
+                    <p className="mt-2 min-h-[3.75rem] text-[13px] leading-5 text-slate-600">
                       {service.description}
                     </p>
                     {"href" in service ? (
                       <Link
                         href={service.href}
-                        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-800 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
                       >
-                        <service.icon aria-hidden="true" className="h-5 w-5" />
+                        <service.icon aria-hidden="true" className="h-4 w-4" />
                         Visit Online Shop
                         <span aria-hidden="true" className="ml-auto">→</span>
                       </Link>
@@ -306,9 +308,9 @@ export default function Home() {
                         href={`${whatsappUrl}?text=${encodeURIComponent(service.message)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+                        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                       >
-                        <WhatsAppIcon className="h-5 w-5" />
+                        <WhatsAppIcon className="h-4 w-4" />
                         Enquire on WhatsApp
                         <span aria-hidden="true" className="ml-auto">↗</span>
                       </a>
