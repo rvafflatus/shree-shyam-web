@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { isAccountingAdmin } from '@/utils/accounting/access'
 
@@ -29,6 +29,11 @@ type Submission = {
 
 const photoBucket = 'artificial-jewellery-photos'
 const approvedPhotoBucket = 'approved-artificial-jewellery-photos'
+const jewelleryTypes = ['Necklace', 'Earrings', 'Bangles', 'Ring', 'Bridal Set', 'Anklet', 'Other']
+const materials = ['Gold-Plated', 'Oxidized Silver', 'Kundan', 'Pearl', 'American Diamond', 'Other']
+const listingTypes = ['New', 'Wholesale', 'Retail']
+const maxPhotos = 5
+const maxPhotoSize = 5 * 1024 * 1024
 
 function formatPrice(value: number | string) {
   return new Intl.NumberFormat('en-IN', {
@@ -52,6 +57,23 @@ export default function JewelleryApprovals() {
   const [pageError, setPageError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const inventoryFormRef = useRef<HTMLFormElement>(null)
+  const [inventoryTitle, setInventoryTitle] = useState('')
+  const [inventoryType, setInventoryType] = useState(jewelleryTypes[0])
+  const [inventoryMaterial, setInventoryMaterial] = useState(materials[0])
+  const [inventoryColor, setInventoryColor] = useState('')
+  const [inventoryOccasion, setInventoryOccasion] = useState('')
+  const [inventoryPrice, setInventoryPrice] = useState('')
+  const [inventoryQuantity, setInventoryQuantity] = useState('1')
+  const [inventoryListingType, setInventoryListingType] = useState(listingTypes[0])
+  const [inventoryDescription, setInventoryDescription] = useState('')
+  const [inventorySellerName, setInventorySellerName] = useState('Shree Shyam')
+  const [inventorySellerPhone, setInventorySellerPhone] = useState('9782147688')
+  const [inventoryWhatsapp, setInventoryWhatsapp] = useState('919782147688')
+  const [inventoryPhotos, setInventoryPhotos] = useState<File[]>([])
+  const [isAddingInventory, setIsAddingInventory] = useState(false)
+  const [inventoryError, setInventoryError] = useState('')
+  const [inventorySuccess, setInventorySuccess] = useState('')
 
   const loadSubmissions = useCallback(async () => {
     setIsLoading(true)
@@ -108,6 +130,109 @@ export default function JewelleryApprovals() {
     void checkAccess()
     return () => { isActive = false }
   }, [loadSubmissions, router, supabase])
+
+  async function addInventory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setIsAddingInventory(true)
+    setInventoryError('')
+    setInventorySuccess('')
+
+    if (inventoryPhotos.length === 0 || inventoryPhotos.length > maxPhotos) {
+      setInventoryError(`Choose between 1 and ${maxPhotos} product photos.`)
+      setIsAddingInventory(false)
+      return
+    }
+
+    const invalidPhoto = inventoryPhotos.find((photo) =>
+      !['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) ||
+      photo.size > maxPhotoSize,
+    )
+    if (invalidPhoto) {
+      setInventoryError('Each photo must be JPG, PNG, or WebP and no larger than 5 MB.')
+      setIsAddingInventory(false)
+      return
+    }
+
+    const phoneDigits = inventorySellerPhone.replace(/[^\d]/g, '')
+    const whatsappDigits = inventoryWhatsapp.replace(/[^\d]/g, '')
+    if (phoneDigits.length < 10 || phoneDigits.length > 15) {
+      setInventoryError('Enter a valid seller phone number with 10 to 15 digits.')
+      setIsAddingInventory(false)
+      return
+    }
+    if (inventoryWhatsapp && (whatsappDigits.length < 10 || whatsappDigits.length > 15)) {
+      setInventoryError('Enter a valid WhatsApp number with 10 to 15 digits, or leave it blank.')
+      setIsAddingInventory(false)
+      return
+    }
+
+    const listingId = crypto.randomUUID()
+    const uploadedPaths: string[] = []
+
+    try {
+      const publicPhotoUrls: string[] = []
+      for (const photo of inventoryPhotos) {
+        const extensionByType: Record<string, string> = {
+          'image/jpeg': 'jpg',
+          'image/png': 'png',
+          'image/webp': 'webp',
+        }
+        const path = `${listingId}/${crypto.randomUUID()}.${extensionByType[photo.type]}`
+        const { error } = await supabase.storage
+          .from(approvedPhotoBucket)
+          .upload(path, photo, { contentType: photo.type, upsert: false })
+        if (error) throw new Error(`Unable to upload photo: ${error.message}`)
+        uploadedPaths.push(path)
+        publicPhotoUrls.push(
+          supabase.storage.from(approvedPhotoBucket).getPublicUrl(path).data.publicUrl,
+        )
+      }
+
+      const { error } = await supabase.rpc('create_admin_artificial_jewellery_listing', {
+        p_title: inventoryTitle.trim(),
+        p_jewellery_type: inventoryType,
+        p_material: inventoryMaterial,
+        p_finish_color: inventoryColor.trim() || null,
+        p_occasion: inventoryOccasion.trim() || null,
+        p_price: Number(inventoryPrice),
+        p_quantity: Number(inventoryQuantity),
+        p_listing_type: inventoryListingType,
+        p_description: inventoryDescription.trim() || null,
+        p_seller_name: inventorySellerName.trim(),
+        p_seller_phone: inventorySellerPhone.trim(),
+        p_whatsapp_number: inventoryWhatsapp.trim() || null,
+        p_public_photo_urls: publicPhotoUrls,
+      })
+      if (error) throw new Error(`Unable to publish jewellery: ${error.message}`)
+
+      setInventoryTitle('')
+      setInventoryType(jewelleryTypes[0])
+      setInventoryMaterial(materials[0])
+      setInventoryColor('')
+      setInventoryOccasion('')
+      setInventoryPrice('')
+      setInventoryQuantity('1')
+      setInventoryListingType(listingTypes[0])
+      setInventoryDescription('')
+      setInventorySellerName('Shree Shyam')
+      setInventorySellerPhone('9782147688')
+      setInventoryWhatsapp('919782147688')
+      setInventoryPhotos([])
+      inventoryFormRef.current?.reset()
+      setInventorySuccess('Jewellery added to the live public catalogue.')
+    } catch (error) {
+      let message = errorMessage(error, 'Unable to add jewellery. Please try again.')
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await supabase.storage
+          .from(approvedPhotoBucket)
+          .remove(uploadedPaths)
+        if (cleanupError) message += ` Photo cleanup also failed: ${cleanupError.message}`
+      }
+      setInventoryError(message)
+    } finally {
+      setIsAddingInventory(false)
+    }
+  }
 
   async function approveSubmission(submission: Submission) {
     setBusyId(submission.id)
