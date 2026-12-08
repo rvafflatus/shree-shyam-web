@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
-import HomeHeroCarousel from "@/components/HomeHeroCarousel";
 import {
   Briefcase,
   Building2,
@@ -16,9 +15,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Shree Shyam | Business, Digital & Lifestyle Services",
+  title: "Shree Shyam | Software Solutions & Website Development",
   description:
-    "Your one-stop destination for GST and business solutions, solar installations, e-Mitra services, property, web design, PCB design, weddings, and travel.",
+    "Modern software solutions, business websites, web portals, and digital services by Shree Shyam in Tonk, Rajasthan.",
 };
 
 const WHATSAPP_NUMBER = "919782147688";
@@ -70,11 +69,11 @@ const services = [
   },
   {
     id: "web-design",
-    title: "Website & Application Designing Services",
+    title: "Modern Software & Website Development",
     description:
       "Custom business websites, web portals, accounting tools, and mobile-ready applications tailored to your brand.",
     message:
-      "Hello Shree Shyam, I am looking for Website & Application Designing Services.",
+      "Hello Shree Shyam, I am looking for modern software or website development services.",
     category: "Technology",
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=85",
     icon: Code2,
@@ -191,7 +190,64 @@ export default function Home() {
       </header>
 
       <main>
-        <HomeHeroCarousel />
+        <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+          <div
+            aria-hidden="true"
+            className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-blue-600/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-48 right-0 h-[34rem] w-[34rem] rounded-full bg-violet-500/15 blur-3xl"
+          />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:gap-10 lg:px-8 lg:py-20">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-amber-200 sm:text-sm">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300" />
+                Shree Shyam Digital Studio · Tonk, Rajasthan
+              </span>
+              <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                Modern software.
+                <span className="block text-blue-300">Websites built for growth.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+                We turn business ideas into polished websites, useful web applications,
+                and digital tools designed around the way you work.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={`${whatsappUrl}?text=${encodeURIComponent("Hello Shree Shyam, I would like to discuss a website or software solution for my business.")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-950/20 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  Discuss your project <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  href="#web-design"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  Explore our services
+                </a>
+              </div>
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-300 sm:text-sm">
+                <span>Business websites</span>
+                <span>Custom web applications</span>
+                <span>Mobile-ready experiences</span>
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[560px]">
+              <Image
+                src="/images/shree-shyam-digital-solutions.svg"
+                alt="Original illustration of a Shree Shyam business website and software dashboard"
+                width={920}
+                height={760}
+                priority
+                className="h-auto w-full drop-shadow-2xl"
+              />
+            </div>
+          </div>
+        </section>
 
         <section id="services" className="scroll-mt-8 px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
           <div className="mx-auto max-w-7xl">
