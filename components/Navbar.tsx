@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
 export default function Navbar() {
@@ -52,7 +53,14 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center space-x-2">
+          <Link href="/" aria-label="Shree Shyam home" className="flex shrink-0 items-center space-x-2">
+            <Image
+              src="/logo.png"
+              alt=""
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain"
+            />
             <span className="text-2xl font-black bg-gradient-to-r from-blue-700 to-indigo-900 bg-clip-text text-transparent">
               ShreeShyam<span className="text-amber-600">s.in</span>
             </span>

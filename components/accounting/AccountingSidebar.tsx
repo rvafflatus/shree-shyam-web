@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 type NavIconName =
@@ -70,9 +71,7 @@ export default function AccountingSidebar({
   return (
     <aside className="border-b border-slate-200 bg-slate-950 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r lg:border-slate-800">
       <div className="flex items-center gap-3 px-5 py-5">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold">
-          S
-        </span>
+        <Image src="/logo.png" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" />
         <div>
           <p className="text-sm font-semibold tracking-wide">Shree Shyam</p>
           <p className="mt-0.5 text-xs text-slate-400">Accounting Suite</p>
