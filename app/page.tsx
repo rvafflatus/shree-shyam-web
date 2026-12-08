@@ -28,6 +28,42 @@ const WHATSAPP_NUMBER = "919782147688";
 
 const services = [
   {
+    id: "crm-software",
+    title: "CRM Software",
+    description:
+      "Organize customer details, follow-ups, and sales activity in a single workspace.",
+    message:
+      "Hello Shree Shyam, I am interested in CRM software for my business.",
+    category: "Business software",
+    image: "https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=900&q=85",
+    icon: UsersRound,
+    gradient: "from-violet-900 via-purple-700 to-indigo-500",
+  },
+  {
+    id: "travel-website",
+    title: "Travel Website Development",
+    description:
+      "Showcase trips and accept enquiries through a travel website built for your brand.",
+    message:
+      "Hello Shree Shyam, I am interested in a travel website for my business.",
+    category: "Travel technology",
+    image: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=85",
+    icon: Globe,
+    gradient: "from-cyan-900 via-blue-700 to-teal-500",
+  },
+  {
+    id: "custom-accounting-software",
+    title: "Customized Accounting Software",
+    description:
+      "Streamline billing, accounts, and reports with software tailored to your business.",
+    message:
+      "Hello Shree Shyam, I would like to discuss customized accounting software.",
+    category: "Business software",
+    image: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=85",
+    icon: Calculator,
+    gradient: "from-blue-900 via-indigo-700 to-sky-500",
+  },
+  {
     id: "gst-business",
     title: "GST & Business Solutions",
     description:
@@ -94,42 +130,6 @@ const services = [
     image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85",
     icon: Hotel,
     gradient: "from-amber-800 via-orange-700 to-rose-500",
-  },
-  {
-    id: "custom-accounting-software",
-    title: "Customized Accounting Software",
-    description:
-      "Streamline billing, accounts, and reports with software tailored to your business.",
-    message:
-      "Hello Shree Shyam, I would like to discuss customized accounting software.",
-    category: "Business software",
-    image: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=85",
-    icon: Calculator,
-    gradient: "from-blue-900 via-indigo-700 to-sky-500",
-  },
-  {
-    id: "travel-website",
-    title: "Travel Website Development",
-    description:
-      "Showcase trips and accept enquiries through a travel website built for your brand.",
-    message:
-      "Hello Shree Shyam, I am interested in a travel website for my business.",
-    category: "Travel technology",
-    image: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=85",
-    icon: Globe,
-    gradient: "from-cyan-900 via-blue-700 to-teal-500",
-  },
-  {
-    id: "crm-software",
-    title: "CRM Software",
-    description:
-      "Organize customer details, follow-ups, and sales activity in a single workspace.",
-    message:
-      "Hello Shree Shyam, I am interested in CRM software for my business.",
-    category: "Business software",
-    image: "https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=900&q=85",
-    icon: UsersRound,
-    gradient: "from-violet-900 via-purple-700 to-indigo-500",
   },
   {
     id: "pcb-design",
