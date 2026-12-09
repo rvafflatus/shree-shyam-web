@@ -9,6 +9,12 @@ export const metadata: Metadata = {
 
 const services = [
   {
+    title: "GST Portal",
+    description: "Access GST registration, returns, payments and taxpayer services.",
+    icon: "🧾",
+    href: "https://www.gst.gov.in/",
+  },
+  {
     title: "Aadhaar Download",
     description: "Download your Aadhaar card from the UIDAI portal.",
     icon: "🪪",
