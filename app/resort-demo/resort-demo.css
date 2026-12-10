@@ -1,0 +1,309 @@
+
+    .resortDemoPage {
+      --gold: #c59b27;
+      --navy: #0f172a;
+      --cream: #faf8f5;
+      --ink: #1f2937;
+      --muted: #6b7280;
+    }
+
+    .resortDemoPage * { box-sizing: border-box; }
+    .resortDemoPage { scroll-behavior: smooth; scroll-padding-top: 82px; }
+    .resortDemoPage { margin: 0; background: var(--cream); color: var(--ink); font-family: var(--resort-font-body), sans-serif; }
+    body.modal-open { overflow: hidden; }
+    html:has(.resortDemoPage) { scroll-behavior: smooth; scroll-padding-top: 82px; }
+    .resortDemoPage button, .resortDemoPage input, .resortDemoPage select, .resortDemoPage textarea { font: inherit; }
+    .resortDemoPage button, .resortDemoPage a { -webkit-tap-highlight-color: transparent; }
+    .resortDemoPage a { color: inherit; text-decoration: none; }
+    .resortDemoPage img { display: block; max-width: 100%; }
+    .resortDemoPage .font-display { font-family: var(--resort-font-display), serif; }
+    .resortDemoPage .section-pad { padding: 100px 0; }
+    .resortDemoPage .container { width: min(1160px, calc(100% - 44px)); margin-inline: auto; }
+    .resortDemoPage .eyebrow { color: var(--gold); font-size: .73rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+    .resortDemoPage .section-title { color: var(--navy); font-family: var(--resort-font-display), serif; font-size: clamp(2.2rem, 4vw, 3.35rem); font-weight: 500; line-height: 1.15; }
+    .resortDemoPage .section-copy { color: var(--muted); line-height: 1.85; }
+    .resortDemoPage .gold-button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; border: 1px solid var(--gold); border-radius: 2px; background: var(--gold); color: white; padding: 13px 22px; font-size: .76rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; transition: background .2s, color .2s, transform .2s; cursor: pointer; }
+    .resortDemoPage .gold-button:hover { background: #ad851d; border-color: #ad851d; transform: translateY(-2px); }
+    .resortDemoPage .outline-button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; border: 1px solid rgba(197,155,39,.65); background: transparent; color: var(--navy); padding: 12px 20px; font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; transition: background .2s, color .2s; cursor: pointer; }
+    .resortDemoPage .outline-button:hover { background: var(--gold); color: white; }
+    .resortDemoPage .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .resortDemoPage .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+    .resortDemoPage .demo-strip { position: relative; z-index: 60; display: flex; min-height: 39px; align-items: center; justify-content: center; gap: 8px; padding: 7px 16px; background: #101827; color: #f7f4ed; text-align: center; font-size: .68rem; letter-spacing: .02em; }
+    .resortDemoPage .demo-strip strong { color: #e4c66b; font-weight: 500; }
+    .resortDemoPage .demo-strip button { border: 0; background: transparent; color: #e4c66b; font-size: .68rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .resortDemoPage .navbar { position: sticky; z-index: 50; top: 0; width: 100%; margin-bottom: -78px; background: transparent; box-shadow: none; transition: background .25s, box-shadow .25s; }
+    .resortDemoPage .navbar .brand-name, .resortDemoPage .navbar .nav-links a:not(.nav-book) { color: white; }
+    .resortDemoPage .navbar .brand-tagline { color: #ead28b; }
+    .resortDemoPage .navbar .menu-toggle { border-color: rgba(255,255,255,.45); background: rgba(15,23,42,.2); color: white; }
+    .resortDemoPage .navbar.is-scrolled { background: rgba(255,255,255,.98); box-shadow: 0 2px 15px rgba(15,23,42,.08); }
+    .resortDemoPage .navbar.is-scrolled .brand-name, .resortDemoPage .navbar.is-scrolled .nav-links a:not(.nav-book) { color: var(--navy); }
+    .resortDemoPage .navbar.is-scrolled .brand-tagline { color: #8b7a56; }
+    .resortDemoPage .navbar.is-scrolled .menu-toggle { border-color: #e5e7eb; background: white; color: var(--navy); }
+    .resortDemoPage .nav-inner { width: min(1250px, calc(100% - 44px)); min-height: 78px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .resortDemoPage .brand { display: inline-flex; flex-direction: column; flex-shrink: 0; line-height: 1.2; }
+    .resortDemoPage .brand-name { color: var(--navy); font-family: var(--resort-font-display), serif; font-size: 1.1rem; font-weight: 700; letter-spacing: .12em; }
+    .resortDemoPage .brand-tagline { margin-top: 4px; color: #8b7a56; font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; }
+    .resortDemoPage .nav-links { display: flex; align-items: center; gap: clamp(14px, 2.1vw, 29px); }
+    .resortDemoPage .nav-links a:not(.nav-book) { color: #394150; font-size: .72rem; transition: color .2s; }
+    .resortDemoPage .nav-links a:not(.nav-book):hover { color: var(--gold); }
+    .resortDemoPage .nav-book { padding: 11px 17px; font-size: .68rem; }
+    .resortDemoPage .menu-toggle { display: none; width: 42px; height: 42px; border: 1px solid #e5e7eb; background: white; color: var(--navy); cursor: pointer; }
+
+    .resortDemoPage .hero { position: relative; display: grid; min-height: min(840px, calc(100svh - 39px)); align-items: center; overflow: hidden; background: #182b36; color: white; }
+    .resortDemoPage .hero-video, .resortDemoPage .hero-poster, .resortDemoPage .hero-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .resortDemoPage .hero-video { z-index: 0; object-fit: cover; }
+    .resortDemoPage .hero-poster { z-index: 0; background: url("https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=2200&q=85") center 48% / cover no-repeat; }
+    .resortDemoPage .hero-overlay { z-index: 1; background: linear-gradient(90deg, rgba(6,16,30,.76) 0%, rgba(6,16,30,.48) 52%, rgba(6,16,30,.22) 100%), linear-gradient(0deg, rgba(6,16,30,.38), transparent 50%); }
+    .resortDemoPage .hero-content { position: relative; z-index: 2; width: min(1160px, calc(100% - 44px)); margin: 0 auto; padding: 78px 0 165px; }
+    .resortDemoPage .hero-kicker { display: flex; align-items: center; gap: 12px; color: #ead28b; font-size: .72rem; font-weight: 500; letter-spacing: .23em; text-transform: uppercase; }
+    .resortDemoPage .hero-kicker::before { width: 34px; height: 1px; background: var(--gold); content: ""; }
+    .resortDemoPage .hero h1 { max-width: 790px; margin: 20px 0 19px; font-family: var(--resort-font-display), serif; font-size: clamp(2.8rem, 6.3vw, 5.55rem); font-weight: 500; line-height: 1.06; letter-spacing: -.025em; }
+    .resortDemoPage .hero h1 span { color: #e7c967; font-style: italic; }
+    .resortDemoPage .hero-description { max-width: 600px; margin: 0 0 30px; color: rgba(255,255,255,.85); font-size: clamp(.88rem, 1.4vw, 1rem); line-height: 1.85; }
+    .resortDemoPage .hero-link { display: inline-flex; align-items: center; gap: 11px; color: #fff; font-size: .74rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+    .resortDemoPage .hero-link i { color: #e7c967; font-size: 1rem; }
+    .resortDemoPage .booking-wrap { position: absolute; z-index: 4; right: 0; bottom: 0; left: 0; transform: translateY(1px); }
+    .resortDemoPage .booking-bar { display: grid; grid-template-columns: 1.1fr 1.1fr .95fr 1.15fr auto; width: min(1160px, calc(100% - 44px)); margin: auto; padding: 18px; background: #fff; box-shadow: 0 14px 50px rgba(0,0,0,.2); }
+    .resortDemoPage .booking-field { min-width: 0; padding: 0 18px; border-right: 1px solid #e8e5de; }
+    .resortDemoPage .booking-field:first-child { padding-left: 8px; }
+    .resortDemoPage .booking-field label { display: block; margin-bottom: 5px; color: #9a7a22; font-size: .61rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .resortDemoPage .booking-field input, .resortDemoPage .booking-field select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #253044; font-size: .78rem; }
+    .resortDemoPage .booking-bar .gold-button { align-self: stretch; white-space: nowrap; padding-inline: 20px; font-size: .67rem; }
+
+    .resortDemoPage .about-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(48px, 8vw, 105px); }
+    .resortDemoPage .about-collage { position: relative; min-height: 490px; }
+    .resortDemoPage .about-img { position: absolute; overflow: hidden; box-shadow: 0 20px 45px rgba(15,23,42,.14); }
+    .resortDemoPage .about-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s; }
+    .resortDemoPage .about-img:hover img { transform: scale(1.04); }
+    .resortDemoPage .about-img.main { top: 0; left: 0; width: 76%; height: 390px; }
+    .resortDemoPage .about-img.accent { right: 0; bottom: 0; width: 52%; height: 230px; border: 10px solid var(--cream); }
+    .resortDemoPage .about-seal { position: absolute; z-index: 2; right: 14%; top: 50%; display: grid; width: 103px; height: 103px; place-content: center; border: 1px solid rgba(197,155,39,.8); border-radius: 50%; background: var(--cream); color: var(--navy); text-align: center; transform: translateY(-50%); }
+    .resortDemoPage .about-seal strong { color: var(--gold); font-family: var(--resort-font-display), serif; font-size: 1.5rem; font-weight: 500; }
+    .resortDemoPage .about-seal span { font-size: .52rem; letter-spacing: .12em; text-transform: uppercase; }
+    .resortDemoPage .about-copy .section-title { margin: 13px 0 19px; }
+    .resortDemoPage .about-copy p { margin: 0 0 14px; color: var(--muted); font-size: .88rem; line-height: 1.9; }
+    .resortDemoPage .highlights { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 21px; margin-top: 29px; }
+    .resortDemoPage .highlight { display: flex; align-items: flex-start; gap: 11px; padding-top: 13px; border-top: 1px solid #e8e0d0; }
+    .resortDemoPage .highlight i { margin-top: 3px; color: var(--gold); font-size: .95rem; }
+    .resortDemoPage .highlight strong { display: block; color: var(--navy); font-family: var(--resort-font-display), serif; font-size: 1rem; font-weight: 600; }
+    .resortDemoPage .highlight span { display: block; margin-top: 3px; color: var(--muted); font-size: .64rem; }
+
+    .resortDemoPage .rooms-section { background: #f1eee8; }
+    .resortDemoPage .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 39px; }
+    .resortDemoPage .section-heading .section-title { margin: 10px 0 0; }
+    .resortDemoPage .section-heading p { max-width: 385px; margin: 0 0 3px; color: var(--muted); font-size: .81rem; line-height: 1.8; }
+    .resortDemoPage .room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .resortDemoPage .room-card { overflow: hidden; background: white; box-shadow: 0 8px 26px rgba(15,23,42,.055); transition: transform .3s, box-shadow .3s; }
+    .resortDemoPage .room-card:hover { transform: translateY(-6px); box-shadow: 0 18px 38px rgba(15,23,42,.13); }
+    .resortDemoPage .room-image { position: relative; height: 245px; overflow: hidden; }
+    .resortDemoPage .room-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .65s; }
+    .resortDemoPage .room-card:hover .room-image img { transform: scale(1.06); }
+    .resortDemoPage .room-tag { position: absolute; top: 15px; left: 15px; padding: 7px 10px; background: var(--gold); color: white; font-size: .58rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+    .resortDemoPage .room-content { padding: 22px 22px 20px; }
+    .resortDemoPage .room-title-line { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .resortDemoPage .room-title { margin: 0; color: var(--navy); font-family: var(--resort-font-display), serif; font-size: 1.35rem; font-weight: 500; line-height: 1.25; }
+    .resortDemoPage .room-price { flex-shrink: 0; color: var(--gold); font-family: var(--resort-font-display), serif; font-size: 1.12rem; font-weight: 600; text-align: right; }
+    .resortDemoPage .room-price small { display: block; color: #96918a; font-family: var(--resort-font-body), sans-serif; font-size: .56rem; font-weight: 400; }
+    .resortDemoPage .room-blurb { min-height: 44px; margin: 13px 0 15px; color: var(--muted); font-size: .72rem; line-height: 1.7; }
+    .resortDemoPage .room-amenities { display: flex; flex-wrap: wrap; gap: 12px 15px; padding: 13px 0 17px; border-top: 1px solid #eeeae2; color: #696d74; font-size: .62rem; }
+    .resortDemoPage .room-amenities span { display: inline-flex; align-items: center; gap: 6px; }
+    .resortDemoPage .room-amenities i { color: var(--gold); font-size: .72rem; }
+    .resortDemoPage .room-content .gold-button { width: 100%; padding: 11px; font-size: .64rem; }
+
+    .resortDemoPage .amenities-section { background: var(--navy); color: white; }
+    .resortDemoPage .amenities-section .section-title { color: white; }
+    .resortDemoPage .amenities-section .section-heading p { color: #c3c9d2; }
+    .resortDemoPage .amenity-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(255,255,255,.15); border-left: 1px solid rgba(255,255,255,.15); }
+    .resortDemoPage .amenity-card { min-height: 205px; padding: 27px 26px; border-right: 1px solid rgba(255,255,255,.15); border-bottom: 1px solid rgba(255,255,255,.15); transition: background .25s; }
+    .resortDemoPage .amenity-card:hover { background: rgba(255,255,255,.06); }
+    .resortDemoPage .amenity-icon { display: grid; width: 47px; height: 47px; place-items: center; border: 1px solid rgba(197,155,39,.65); border-radius: 50%; color: #e3c66e; font-size: 1.05rem; }
+    .resortDemoPage .amenity-card h3 { margin: 17px 0 7px; color: white; font-family: var(--resort-font-display), serif; font-size: 1.2rem; font-weight: 500; }
+    .resortDemoPage .amenity-card p { margin: 0; color: #c2c8d1; font-size: .69rem; line-height: 1.75; }
+
+    .resortDemoPage .gallery-section { background: var(--cream); }
+    .resortDemoPage .gallery-head { margin-bottom: 29px; text-align: center; }
+    .resortDemoPage .gallery-head .section-title { margin: 10px 0 0; }
+    .resortDemoPage .gallery-filters { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin: 24px 0 33px; }
+    .resortDemoPage .filter-button { border: 1px solid #ded9ce; background: transparent; color: #64666b; padding: 9px 16px; font-size: .66rem; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+    .resortDemoPage .filter-button:hover, .resortDemoPage .filter-button.active { border-color: var(--gold); background: var(--gold); color: white; }
+    .resortDemoPage .gallery-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 215px; gap: 13px; }
+    .resortDemoPage .gallery-item { position: relative; overflow: hidden; cursor: zoom-in; background: #e7e2d9; }
+    .resortDemoPage .gallery-item:nth-child(1), .resortDemoPage .gallery-item:nth-child(6) { grid-row: span 2; }
+    .resortDemoPage .gallery-item:nth-child(3) { grid-column: span 2; }
+    .resortDemoPage .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .55s, filter .3s; }
+    .resortDemoPage .gallery-item:hover img { transform: scale(1.06); filter: brightness(.8); }
+    .resortDemoPage .gallery-caption { position: absolute; right: 14px; bottom: 13px; left: 14px; color: white; font-family: var(--resort-font-display), serif; font-size: 1rem; opacity: 0; transform: translateY(5px); transition: opacity .2s, transform .2s; text-shadow: 0 1px 5px #000; }
+    .resortDemoPage .gallery-item:hover .gallery-caption { opacity: 1; transform: translateY(0); }
+    .resortDemoPage .gallery-item[hidden] { display: none; }
+
+    .resortDemoPage .reviews-section { background: #f1eee8; }
+    .resortDemoPage .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 37px; }
+    .resortDemoPage .review-card { padding: 27px 25px; background: white; box-shadow: 0 8px 25px rgba(15,23,42,.045); }
+    .resortDemoPage .review-stars { color: var(--gold); font-size: .76rem; letter-spacing: .13em; }
+    .resortDemoPage .review-text { min-height: 108px; margin: 17px 0 20px; color: #5e626a; font-family: var(--resort-font-display), serif; font-size: 1rem; font-style: italic; line-height: 1.75; }
+    .resortDemoPage .review-author { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid #eeeae2; }
+    .resortDemoPage .review-avatar { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 50%; background: #f0e5c7; color: #9a751d; font-family: var(--resort-font-display), serif; font-size: 1rem; }
+    .resortDemoPage .review-author strong { display: block; color: var(--navy); font-size: .72rem; font-weight: 600; }
+    .resortDemoPage .review-author span { color: #888b91; font-size: .6rem; }
+
+    .resortDemoPage .location-section { background: white; }
+    .resortDemoPage .location-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: 55px; align-items: stretch; }
+    .resortDemoPage .location-copy .section-title { margin: 10px 0 17px; }
+    .resortDemoPage .location-copy > p { margin: 0 0 25px; color: var(--muted); font-size: .8rem; line-height: 1.8; }
+    .resortDemoPage .contact-list { display: grid; gap: 17px; margin: 0 0 27px; padding: 0; list-style: none; }
+    .resortDemoPage .contact-list li { display: grid; grid-template-columns: 34px 1fr; align-items: start; gap: 10px; color: #59606b; font-size: .73rem; line-height: 1.65; }
+    .resortDemoPage .contact-list i { padding-top: 3px; color: var(--gold); }
+    .resortDemoPage .map-frame { min-height: 405px; overflow: hidden; background: #e7e5df; }
+    .resortDemoPage .map-frame iframe { width: 100%; height: 100%; min-height: 405px; border: 0; }
+
+    .resortDemoPage .footer { padding: 57px 0 19px; background: #101827; color: #d7dbe2; }
+    .resortDemoPage .footer-grid { display: grid; grid-template-columns: 1.35fr .8fr 1fr; gap: 54px; padding-bottom: 42px; }
+    .resortDemoPage .footer .brand-name { color: white; }
+    .resortDemoPage .footer .brand-tagline { color: #d4b853; }
+    .resortDemoPage .footer-about { max-width: 340px; margin: 17px 0 0; color: #aeb5c0; font-size: .7rem; line-height: 1.8; }
+    .resortDemoPage .footer-title { margin: 0 0 16px; color: white; font-family: var(--resort-font-display), serif; font-size: 1.1rem; font-weight: 500; }
+    .resortDemoPage .footer-links { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 17px; }
+    .resortDemoPage .footer-links a, .resortDemoPage .footer-contact p { color: #b6bdc8; font-size: .68rem; transition: color .2s; }
+    .resortDemoPage .footer-links a:hover { color: #e4c66b; }
+    .resortDemoPage .footer-contact p { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 11px; line-height: 1.7; }
+    .resortDemoPage .footer-contact i { margin-top: 4px; color: #d8b94f; }
+    .resortDemoPage .footer-bottom { display: flex; justify-content: space-between; gap: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.13); color: #929aa7; font-size: .61rem; }
+    .resortDemoPage .footer-credit { color: #e4c66b; }
+
+    .resortDemoPage .whatsapp-float { position: fixed; z-index: 45; right: 23px; bottom: 22px; display: inline-flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 17px; border: 0; border-radius: 30px; background: #1eae62; box-shadow: 0 8px 25px rgba(17,105,58,.28); color: white; font-size: .7rem; font-weight: 600; cursor: pointer; transition: transform .2s, background .2s; }
+    .resortDemoPage .whatsapp-float:hover { transform: translateY(-3px); background: #148e4d; }
+    .resortDemoPage .whatsapp-float i { font-size: 1.25rem; }
+
+    .resortDemoPage .modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: rgba(8,15,28,.72); opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s; }
+    .resortDemoPage .modal-backdrop.open { opacity: 1; visibility: visible; }
+    .resortDemoPage .modal { position: relative; width: min(520px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 34px; background: var(--cream); box-shadow: 0 25px 80px rgba(0,0,0,.28); transform: translateY(12px); transition: transform .22s; }
+    .resortDemoPage .modal-backdrop.open .modal { transform: translateY(0); }
+    .resortDemoPage .modal-close { position: absolute; top: 14px; right: 15px; display: grid; width: 36px; height: 36px; place-items: center; border: 0; background: transparent; color: #626975; font-size: 1.2rem; cursor: pointer; }
+    .resortDemoPage .modal-kicker { color: var(--gold); font-size: .62rem; font-weight: 600; letter-spacing: .17em; text-transform: uppercase; }
+    .resortDemoPage .modal h2 { margin: 8px 35px 7px 0; color: var(--navy); font-family: var(--resort-font-display), serif; font-size: 2rem; font-weight: 500; line-height: 1.2; }
+    .resortDemoPage .modal-intro { margin: 0 0 22px; color: var(--muted); font-size: .74rem; line-height: 1.7; }
+    .resortDemoPage .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 13px; }
+    .resortDemoPage .form-field { display: grid; gap: 6px; }
+    .resortDemoPage .form-field.full { grid-column: 1 / -1; }
+    .resortDemoPage .form-field label { color: #555d68; font-size: .65rem; font-weight: 500; }
+    .resortDemoPage .form-field input, .resortDemoPage .form-field select, .resortDemoPage .form-field textarea { width: 100%; min-height: 43px; border: 1px solid #ddd8ce; border-radius: 0; outline: 0; background: white; color: var(--navy); padding: 10px 11px; font-size: .72rem; }
+    .resortDemoPage .form-field textarea { min-height: 86px; resize: vertical; }
+    .resortDemoPage .form-field input:focus, .resortDemoPage .form-field select:focus, .resortDemoPage .form-field textarea:focus { border-color: var(--gold); }
+    .resortDemoPage .modal-submit { width: 100%; margin-top: 18px; }
+    .resortDemoPage .booking-summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 16px 0 0; padding: 13px 14px; background: #f0e9d8; color: var(--navy); font-size: .72rem; }
+    .resortDemoPage .booking-summary strong { color: #8c6912; font-family: var(--resort-font-display), serif; font-size: 1.15rem; }
+    .resortDemoPage .modal-note { margin: 12px 0 0; color: #888b91; font-size: .59rem; line-height: 1.6; }
+    .resortDemoPage .success-state { display: none; padding: 20px 0 4px; text-align: center; }
+    .resortDemoPage .success-state.visible { display: block; }
+    .resortDemoPage .success-icon { display: grid; width: 61px; height: 61px; margin: 0 auto 15px; place-items: center; border-radius: 50%; background: #e3f3e8; color: #248b4a; font-size: 1.5rem; }
+    .resortDemoPage .success-state h3 { margin: 0 0 8px; color: var(--navy); font-family: var(--resort-font-display), serif; font-size: 1.7rem; font-weight: 500; }
+    .resortDemoPage .success-state p { margin: 0 0 18px; color: var(--muted); font-size: .76rem; line-height: 1.75; }
+    .resortDemoPage .lightbox { position: fixed; z-index: 110; inset: 0; display: grid; place-items: center; padding: 35px; background: rgba(5,9,16,.94); opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+    .resortDemoPage .lightbox.open { opacity: 1; visibility: visible; }
+    .resortDemoPage .lightbox img { max-width: min(1100px, 100%); max-height: 83vh; object-fit: contain; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+    .resortDemoPage .lightbox-caption { position: absolute; bottom: 17px; left: 0; width: 100%; color: white; text-align: center; font-family: var(--resort-font-display), serif; font-size: 1rem; }
+    .resortDemoPage .lightbox-close { position: absolute; top: 18px; right: 23px; border: 0; background: transparent; color: white; font-size: 1.8rem; cursor: pointer; }
+    .resortDemoPage .lightbox-prev, .resortDemoPage .lightbox-next { position: absolute; top: 50%; display: grid; width: 45px; height: 45px; place-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(0,0,0,.25); color: white; cursor: pointer; transform: translateY(-50%); }
+    .resortDemoPage .lightbox-prev { left: 18px; }
+    .resortDemoPage .lightbox-next { right: 18px; }
+
+    @media (max-width: 900px) {
+      .resortDemoPage .nav-links { gap: 13px; }
+      .resortDemoPage .nav-links a:not(.nav-book) { font-size: .66rem; }
+      .resortDemoPage .booking-bar { grid-template-columns: repeat(4, 1fr); gap: 14px 0; }
+      .resortDemoPage .booking-field:nth-child(4) { border-right: 0; }
+      .resortDemoPage .booking-bar .gold-button { grid-column: 1 / -1; min-height: 46px; }
+      .resortDemoPage .hero-content { padding-bottom: 205px; }
+      .resortDemoPage .hero { min-height: 770px; }
+      .resortDemoPage .room-grid { gap: 15px; }
+      .resortDemoPage .room-content { padding-inline: 16px; }
+      .resortDemoPage .room-title { font-size: 1.16rem; }
+      .resortDemoPage .room-price { font-size: 1rem; }
+      .resortDemoPage .location-grid { gap: 30px; }
+    }
+    @media (max-width: 700px) {
+      .resortDemoPage .section-pad { padding: 72px 0; }
+      .resortDemoPage .container, .resortDemoPage .nav-inner, .resortDemoPage .hero-content { width: min(100% - 34px, 540px); }
+      .resortDemoPage .demo-strip { min-height: 43px; gap: 4px; padding: 6px 10px; font-size: .57rem; line-height: 1.5; }
+      .resortDemoPage .demo-strip button { font-size: .57rem; white-space: nowrap; }
+      .resortDemoPage .nav-inner { min-height: 68px; }
+      .resortDemoPage .brand-name { font-size: .95rem; }
+      .resortDemoPage .brand-tagline { font-size: .51rem; }
+      .resortDemoPage .menu-toggle { display: block; }
+      .resortDemoPage .nav-links { position: absolute; top: 100%; right: 0; left: 0; display: none; align-items: stretch; gap: 0; padding: 8px 17px 18px; background: white; box-shadow: 0 12px 18px rgba(15,23,42,.1); }
+      .resortDemoPage .navbar:not(.is-scrolled) .nav-links { background: rgba(15,23,42,.97); }
+      .resortDemoPage .navbar:not(.is-scrolled) .nav-links a:not(.nav-book) { color: white; }
+      .resortDemoPage .nav-links.open { display: flex; flex-direction: column; }
+      .resortDemoPage .nav-links a:not(.nav-book) { padding: 11px 8px; border-bottom: 1px solid #f1eee8; font-size: .77rem; }
+      .resortDemoPage .nav-book { margin-top: 12px; }
+      .resortDemoPage .hero { min-height: 815px; min-height: min(900px, calc(100svh + 140px)); align-items: start; }
+      .resortDemoPage .hero-content { padding-top: clamp(80px, 15vh, 135px); padding-bottom: 0; }
+      .resortDemoPage .hero h1 { font-size: clamp(2.65rem, 12vw, 4.1rem); }
+      .resortDemoPage .hero-description { max-width: 430px; font-size: .81rem; }
+      .resortDemoPage .booking-wrap { bottom: 0; }
+      .resortDemoPage .booking-bar { grid-template-columns: 1fr 1fr; width: calc(100% - 28px); gap: 12px 0; padding: 15px 11px; }
+      .resortDemoPage .booking-field { padding-inline: 10px; }
+      .resortDemoPage .booking-field:first-child { padding-left: 10px; }
+      .resortDemoPage .booking-field:nth-child(2) { border-right: 0; }
+      .resortDemoPage .booking-field:nth-child(3) { border-right: 1px solid #e8e5de; }
+      .resortDemoPage .booking-field label { font-size: .54rem; }
+      .resortDemoPage .booking-field input, .resortDemoPage .booking-field select { font-size: .69rem; }
+      .resortDemoPage .booking-bar .gold-button { grid-column: 1 / -1; }
+      .resortDemoPage .about-grid { grid-template-columns: 1fr; gap: 45px; }
+      .resortDemoPage .about-collage { min-height: 390px; }
+      .resortDemoPage .about-img.main { width: 80%; height: 315px; }
+      .resortDemoPage .about-img.accent { width: 53%; height: 188px; border-width: 7px; }
+      .resortDemoPage .about-seal { right: 12%; width: 83px; height: 83px; }
+      .resortDemoPage .about-seal strong { font-size: 1.2rem; }
+      .resortDemoPage .about-seal span { font-size: .44rem; }
+      .resortDemoPage .section-heading { align-items: start; flex-direction: column; margin-bottom: 27px; }
+      .resortDemoPage .section-heading p { max-width: 500px; }
+      .resortDemoPage .room-grid { grid-template-columns: 1fr; gap: 20px; }
+      .resortDemoPage .room-card { display: grid; grid-template-columns: 42% 1fr; }
+      .resortDemoPage .room-image { height: 100%; min-height: 250px; }
+      .resortDemoPage .room-content { padding: 20px 17px; }
+      .resortDemoPage .room-title-line { flex-direction: column; gap: 7px; }
+      .resortDemoPage .room-blurb { min-height: unset; }
+      .resortDemoPage .amenity-grid { grid-template-columns: repeat(2, 1fr); }
+      .resortDemoPage .amenity-card { min-height: 193px; padding: 22px 18px; }
+      .resortDemoPage .amenity-card h3 { font-size: 1.08rem; }
+      .resortDemoPage .gallery-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 165px; gap: 9px; }
+      .resortDemoPage .gallery-item:nth-child(3) { grid-column: span 1; }
+      .resortDemoPage .gallery-item:nth-child(1), .resortDemoPage .gallery-item:nth-child(6) { grid-row: span 2; }
+      .resortDemoPage .gallery-caption { opacity: 1; transform: none; font-size: .84rem; }
+      .resortDemoPage .review-grid { grid-template-columns: 1fr; gap: 14px; }
+      .resortDemoPage .review-text { min-height: unset; margin-bottom: 15px; }
+      .resortDemoPage .location-grid { grid-template-columns: 1fr; gap: 30px; }
+      .resortDemoPage .map-frame, .resortDemoPage .map-frame iframe { min-height: 335px; }
+      .resortDemoPage .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px 24px; }
+      .resortDemoPage .footer-grid > div:first-child { grid-column: 1 / -1; }
+      .resortDemoPage .footer-bottom { flex-direction: column; gap: 8px; }
+      .resortDemoPage .whatsapp-float { right: 13px; bottom: 13px; min-height: 45px; padding-inline: 14px; font-size: .64rem; }
+    }
+    @media (max-width: 430px) {
+      .resortDemoPage .demo-strip { flex-wrap: wrap; }
+      .resortDemoPage .booking-field input, .resortDemoPage .booking-field select { font-size: .64rem; }
+      .resortDemoPage .highlights { gap: 13px; }
+      .resortDemoPage .highlight strong { font-size: .9rem; }
+      .resortDemoPage .room-card { grid-template-columns: 1fr; }
+      .resortDemoPage .room-image { height: 220px; min-height: 0; }
+      .resortDemoPage .room-title-line { flex-direction: row; }
+      .resortDemoPage .amenity-grid { grid-template-columns: 1fr; }
+      .resortDemoPage .amenity-card { min-height: 0; }
+      .resortDemoPage .gallery-grid { grid-auto-rows: 135px; }
+      .resortDemoPage .gallery-filters { gap: 5px; }
+      .resortDemoPage .filter-button { padding: 8px 10px; font-size: .59rem; }
+      .resortDemoPage .footer-grid { grid-template-columns: 1fr; gap: 27px; }
+      .resortDemoPage .footer-grid > div:first-child { grid-column: auto; }
+      .resortDemoPage .modal { padding: 27px 21px; }
+      .resortDemoPage .lightbox { padding: 22px; }
+      .resortDemoPage .lightbox-prev { left: 7px; }
+      .resortDemoPage .lightbox-next { right: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html:has(.resortDemoPage) { scroll-behavior: auto; }
+      .resortDemoPage *, .resortDemoPage *::before, .resortDemoPage *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+      .resortDemoPage .reveal { opacity: 1; transform: none; }
+    }
+  
