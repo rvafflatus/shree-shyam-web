@@ -225,6 +225,7 @@ export default function Home() {
             <a className="transition hover:text-blue-700" href="#services">Our Services</a>
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
             <Link className="transition hover:text-blue-700" href="/shop">Online Shop</Link>
+            <Link className="transition hover:text-blue-700" href="/resort-demo">Resort Demo</Link>
           </nav>
           <a
             href={whatsappUrl}
