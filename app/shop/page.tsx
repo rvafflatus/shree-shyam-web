@@ -127,6 +127,11 @@ export default function Home() {
               Accounting Dashboard
             </Link>
           </p>
+          <p>
+            <Link href="/hotel-demo" className="font-medium text-blue-600 transition hover:text-blue-800">
+              Hotel Management Demo
+            </Link>
+          </p>
           <p className="text-xs text-gray-400 pt-4">© 2026 ShreeShyams.in. All rights reserved.</p>
         </div>
       </footer>

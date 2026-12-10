@@ -1,0 +1,377 @@
+.fieldInput {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.65rem 0.8rem;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fieldInput:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 14%);
+}
+
+.choiceOption {
+  display: inline-flex;
+  min-height: 2.5rem;
+  cursor: pointer;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.5rem 0.8rem;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.choiceOption:has(input:focus-visible) {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.choiceSelected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.entryTable {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.entryTable th,
+.entryTable td {
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem;
+  text-align: left;
+  font-size: 0.8125rem;
+}
+
+.entryTable th {
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+}
+
+.entryTable td:first-child {
+  width: 3.25rem;
+  text-align: center;
+}
+
+.entryTable input {
+  width: 100%;
+  min-width: 6rem;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  font: inherit;
+  outline: none;
+}
+
+.entryTable input:focus {
+  box-shadow: 0 2px #2563eb;
+}
+
+.totalRow {
+  background: #eff6ff;
+  font-weight: 700;
+}
+
+.printDocument {
+  display: none;
+}
+
+.printShell {
+  min-height: 100vh;
+}
+
+.printValue {
+  display: inline-block;
+  min-width: 3.5rem;
+  min-height: 1.15em;
+  border-bottom: 1px dotted #333;
+  padding: 0 0.12rem;
+  vertical-align: baseline;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .editor {
+    display: none !important;
+  }
+
+  .printShell {
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  .printDocument {
+    display: block !important;
+    color: #111;
+    font-family: "Nirmala UI", "Mangal", "Arial Unicode MS", sans-serif;
+    font-size: 10pt;
+    line-height: 1.55;
+  }
+
+  .printPage {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 270mm;
+    padding-bottom: 12mm;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .printPage:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .printHeader {
+    margin-bottom: 5mm;
+    text-align: center;
+  }
+
+  .printHeader p {
+    margin: 0 0 2mm;
+    text-align: right;
+    font-weight: 700;
+  }
+
+  .printHeader h1 {
+    margin: 0;
+    font-size: 16pt;
+    font-weight: 700;
+  }
+
+  .printHeader span {
+    display: block;
+    height: 1px;
+    margin-top: 2mm;
+    background: #111;
+  }
+
+  .printSubheading {
+    margin: 2mm 0 4mm;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .applicationIntro {
+    display: grid;
+    grid-template-columns: 1fr 30mm;
+    gap: 5mm;
+    align-items: start;
+  }
+
+  .photoBox {
+    display: flex;
+    min-height: 39mm;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #111;
+    text-align: center;
+  }
+
+  .photoBox img {
+    width: 100%;
+    height: 39mm;
+    object-fit: cover;
+  }
+
+  .applicationFields {
+    display: grid;
+    gap: 2mm;
+  }
+
+  .printGridThree {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5mm 4mm;
+    margin-top: 4mm;
+  }
+
+  .printLine {
+    display: flex;
+    min-height: 7mm;
+    align-items: baseline;
+    gap: 1.5mm;
+    border-bottom: 1px solid #444;
+    padding: 0.5mm 0;
+  }
+
+  .printLine > span:first-child {
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .printLine .printValue {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .printParagraph {
+    margin: 3mm 0;
+    line-height: 1.7;
+  }
+
+  .printSectionTitle {
+    margin: 4mm 0 2mm;
+    font-size: 11pt;
+    font-weight: 700;
+  }
+
+  .printTable {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    margin: 2mm 0 4mm;
+    break-inside: auto;
+  }
+
+  .printTable th,
+  .printTable td {
+    border: 1px solid #111;
+    padding: 1.5mm 1mm;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+
+  .printTable th {
+    font-weight: 700;
+  }
+
+  .printTable tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .printTable .printValue {
+    display: block;
+    min-width: 0;
+    border: 0;
+  }
+
+  .printTotal {
+    font-weight: 700;
+  }
+
+  .printTotalBox {
+    display: grid;
+    gap: 2mm;
+    border: 1px solid #111;
+    padding: 3mm;
+    margin: 4mm 0;
+  }
+
+  .printDeclarations p {
+    margin: 4mm 0;
+    line-height: 1.8;
+  }
+
+  .affidavitIntro p {
+    margin: 3mm 0;
+    line-height: 1.75;
+  }
+
+  .signature {
+    display: flex;
+    min-height: 15mm;
+    align-items: end;
+    justify-content: flex-end;
+    margin-top: 5mm;
+    text-align: center;
+  }
+
+  .signature span {
+    max-width: 72mm;
+    font-weight: 600;
+  }
+
+  .signature i {
+    display: none;
+  }
+
+  .identifierLines {
+    max-width: 110mm;
+    margin: 3mm 0 7mm;
+  }
+
+  .identifierLines p {
+    display: flex;
+    gap: 2mm;
+    margin: 2mm 0;
+  }
+
+  .identifierLines .printValue {
+    flex: 1;
+  }
+
+  .identifierLines > span {
+    display: block;
+    margin-left: 6mm;
+    font-size: 9pt;
+  }
+
+  .witnessCertificate {
+    min-height: 105mm;
+    padding: 4mm 0;
+    border-bottom: 1px solid #aaa;
+    break-inside: avoid;
+  }
+
+  .witnessCertificate h2 {
+    margin: 0 0 3mm;
+    font-size: 11pt;
+  }
+
+  .witnessCertificate p {
+    margin: 0;
+    line-height: 1.9;
+  }
+
+  .witnessSignature {
+    display: grid;
+    justify-items: end;
+    gap: 2mm;
+    margin-top: 6mm;
+  }
+
+  .witnessSignature span:first-child {
+    font-weight: 700;
+  }
+
+  .printNote {
+    margin-top: 5mm;
+    border-top: 1px solid #111;
+    padding-top: 3mm;
+    font-size: 9pt;
+    line-height: 1.7;
+  }
+
+  .pageNumber {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    color: #666;
+    font-size: 8pt;
+  }
+}

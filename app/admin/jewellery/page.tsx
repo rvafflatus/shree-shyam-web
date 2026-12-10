@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import JewelleryApprovals from '@/components/admin/JewelleryApprovals'
 
 export const metadata: Metadata = {
-  title: 'Jewellery approvals | ShreeShyams.in',
-  description: 'Review and approve artificial jewellery submissions.',
+  title: 'Jewellery inventory | ShreeShyams.in',
+  description: 'Manage artificial jewellery inventory and review seller submissions.',
 }
 
 export default function JewelleryApprovalsPage() {

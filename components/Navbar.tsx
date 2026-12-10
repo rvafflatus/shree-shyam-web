@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
 export default function Navbar() {
@@ -52,7 +53,14 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           
           {/* Brand Logo */}
-          <Link href="/" className="flex items-center space-x-2">
+          <Link href="/" aria-label="Shree Shyam home" className="flex shrink-0 items-center space-x-2">
+            <Image
+              src="/logo.png"
+              alt=""
+              width={48}
+              height={48}
+              className="h-12 w-12 object-contain"
+            />
             <span className="text-2xl font-black bg-gradient-to-r from-blue-700 to-indigo-900 bg-clip-text text-transparent">
               ShreeShyam<span className="text-amber-600">s.in</span>
             </span>
@@ -112,6 +120,14 @@ export default function Navbar() {
                   >
                     Artificial Jewellery
                   </Link>
+                  <Link
+                    href="/customized-products"
+                    role="menuitem"
+                    onClick={() => setIsCategoryOpen(false)}
+                    className="block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    Customized Products
+                  </Link>
                 </div>
               )}
             </div>
@@ -156,6 +172,7 @@ export default function Navbar() {
           <Link href="/login" onClick={() => setIsOpen(false)} className="block text-blue-600 font-semibold py-1">B2B Portal Login</Link>
           <Link href="/phones" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Phone</Link>
           <Link href="/artificial-jewellery" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Artificial Jewellery</Link>
+          <Link href="/customized-products" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Category: Customized Products</Link>
           <Link href="/cart" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Cart (0)</Link>
         </div>
       )}

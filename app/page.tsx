@@ -2,33 +2,72 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
-import HomeHeroCarousel from "@/components/HomeHeroCarousel";
 import {
   Briefcase,
   Building2,
+  Calculator,
   CircuitBoard,
   Code2,
+  Globe,
   Heart,
+  Hotel,
   IdCard,
   Plane,
   ShoppingBag,
   Sun,
+  UsersRound,
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Shree Shyam | Business, Digital & Lifestyle Services",
+  title: "Shree Shyam | Software Solutions & Website Development",
   description:
-    "Your one-stop destination for GST and business solutions, solar installations, e-Mitra services, property, web design, PCB design, weddings, and travel.",
+    "Modern software solutions, business websites, web portals, and digital services by Shree Shyam in Tonk, Rajasthan.",
 };
 
 const WHATSAPP_NUMBER = "919782147688";
 
 const services = [
   {
+    id: "crm-software",
+    title: "CRM Software",
+    description:
+      "Organize customer details, follow-ups, and sales activity in a single workspace.",
+    message:
+      "Hello Shree Shyam, I am interested in CRM software for my business.",
+    category: "Business software",
+    image: "https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=900&q=85",
+    icon: UsersRound,
+    gradient: "from-violet-900 via-purple-700 to-indigo-500",
+  },
+  {
+    id: "travel-website",
+    title: "Travel Website Development",
+    description:
+      "Showcase trips and accept enquiries through a travel website built for your brand.",
+    message:
+      "Hello Shree Shyam, I am interested in a travel website for my business.",
+    category: "Travel technology",
+    image: "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=85",
+    icon: Globe,
+    gradient: "from-cyan-900 via-blue-700 to-teal-500",
+  },
+  {
+    id: "custom-accounting-software",
+    title: "Customized Accounting Software",
+    description:
+      "Streamline billing, accounts, and reports with software tailored to your business.",
+    message:
+      "Hello Shree Shyam, I would like to discuss customized accounting software.",
+    category: "Business software",
+    image: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=85",
+    icon: Calculator,
+    gradient: "from-blue-900 via-indigo-700 to-sky-500",
+  },
+  {
     id: "gst-business",
     title: "GST & Business Solutions",
     description:
-      "Complete GST registration, return filing, accounting, tax compliance, and business consultancy.",
+      "GST registration, return filing, accounting, tax compliance, and practical business guidance.",
     message: "Hello Shree Shyam, I am interested in GST & Business Solutions.",
     category: "Business",
     image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=900&q=85",
@@ -39,7 +78,7 @@ const services = [
     id: "solar",
     title: "Solar Installations",
     description:
-      "Residential and commercial rooftop solar panel setup, subsidy assistance, and clean energy solutions.",
+      "Rooftop solar setup, subsidy guidance, and support for homes and businesses.",
     message: "Hello Shree Shyam, I would like to enquire about Solar Installations.",
     category: "Clean energy",
     image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=85",
@@ -50,7 +89,7 @@ const services = [
     id: "e-mitra",
     title: "e-Mitra Services",
     description:
-      "Fast and reliable government citizen services, document applications, certificates, and online portal support.",
+      "Help with citizen services, document applications, certificates, and online portals.",
     message: "Hello Shree Shyam, I need assistance with e-Mitra Services.",
     category: "Digital services",
     image: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=85",
@@ -61,7 +100,7 @@ const services = [
     id: "property",
     title: "Property Opportunities",
     description:
-      "Verified residential, commercial, and investment property deals with transparent documentation support.",
+      "Residential and commercial property opportunities with documentation guidance.",
     message: "Hello Shree Shyam, I want to know more about Property Opportunities.",
     category: "Real estate",
     image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=900&q=85",
@@ -70,21 +109,33 @@ const services = [
   },
   {
     id: "web-design",
-    title: "Website & Application Designing Services",
+    title: "Modern Software & Website Development",
     description:
-      "Custom business websites, web portals, accounting tools, and mobile-ready applications tailored to your brand.",
+      "Business websites, custom portals, and mobile-ready software tailored to your workflow.",
     message:
-      "Hello Shree Shyam, I am looking for Website & Application Designing Services.",
+      "Hello Shree Shyam, I am looking for modern software or website development services.",
     category: "Technology",
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=85",
     icon: Code2,
     gradient: "from-violet-800 via-purple-700 to-fuchsia-500",
   },
   {
+    id: "hotel-management-software",
+    title: "Hotel Management Software",
+    description:
+      "Manage bookings, guests, rooms, and daily hotel operations in one place.",
+    message:
+      "Hello Shree Shyam, I am interested in hotel management software.",
+    category: "Hospitality technology",
+    image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=85",
+    icon: Hotel,
+    gradient: "from-amber-800 via-orange-700 to-rose-500",
+  },
+  {
     id: "pcb-design",
     title: "PCB Designing",
     description:
-      "Custom PCB layout, schematic design, component selection, prototyping support, and manufacturing-ready files.",
+      "PCB layouts, schematics, component planning, and prototyping support.",
     message:
       "Hello Shree Shyam, I am interested in PCB Designing services.",
     category: "Electronics",
@@ -96,7 +147,7 @@ const services = [
     id: "wedding",
     title: "Wedding Planning",
     description:
-      "End-to-end event management, venue coordination, decor, and seamless wedding execution.",
+      "Venue, decor, and event coordination to help make your celebration memorable.",
     message: "Hello Shree Shyam, I would like to discuss Wedding Planning services.",
     category: "Celebrations",
     image: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=85",
@@ -107,7 +158,7 @@ const services = [
     id: "travel",
     title: "Tours & Travels",
     description:
-      "Customized holiday packages, family trips, pilgrimage tours, and hassle-free travel bookings across India.",
+      "Family holidays, pilgrimage trips, and custom travel planning across India.",
     message: "Hello Shree Shyam, I am interested in Tours & Travels packages.",
     category: "Travel",
     image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85",
@@ -118,7 +169,7 @@ const services = [
     id: "shop",
     title: "Online Shop",
     description:
-      "Browse products, accessories, appliances, electronics, and everyday essentials from our online store.",
+      "Browse electronics, home essentials, accessories, and everyday products.",
     category: "E-commerce",
     image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=900&q=85",
     icon: ShoppingBag,
@@ -165,9 +216,7 @@ export default function Home() {
         </div>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <a href="#" className="flex shrink-0 items-center gap-3" aria-label="Shree Shyam home">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950 text-sm font-black tracking-tight text-amber-300 shadow-sm">
-              SS
-            </span>
+            <Image src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain" />
             <span className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
               Shree Shyam
             </span>
@@ -191,28 +240,87 @@ export default function Home() {
       </header>
 
       <main>
-        <HomeHeroCarousel />
+        <section className="relative isolate overflow-hidden bg-slate-950 text-white">
+          <div
+            aria-hidden="true"
+            className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-blue-600/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -bottom-48 right-0 h-[34rem] w-[34rem] rounded-full bg-violet-500/15 blur-3xl"
+          />
+          <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_0.95fr] lg:gap-10 lg:px-8 lg:py-20">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-amber-200 sm:text-sm">
+                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-amber-300" />
+                Shree Shyam Digital Studio · Tonk, Rajasthan
+              </span>
+              <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                Modern software.
+                <span className="block text-blue-300">Websites built for growth.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
+                We turn business ideas into polished websites, useful web applications,
+                and digital tools designed around the way you work.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={`${whatsappUrl}?text=${encodeURIComponent("Hello Shree Shyam, I would like to discuss a website or software solution for my business.")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-950/20 transition hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                >
+                  Discuss your project <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  href="#web-design"
+                  className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 px-6 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  Explore our services
+                </a>
+              </div>
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-300 sm:text-sm">
+                <span>Business websites</span>
+                <span>Custom web applications</span>
+                <span>Mobile-ready experiences</span>
+              </div>
+            </div>
 
-        <section id="services" className="scroll-mt-8 px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+            <div className="relative mx-auto w-full max-w-[560px]">
+              <Image
+                src="/images/shree-shyam-digital-solutions.svg"
+                alt="Original illustration of a Shree Shyam business website and software dashboard"
+                width={920}
+                height={760}
+                priority
+                className="h-auto w-full drop-shadow-2xl"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section id="services" className="scroll-mt-8 bg-slate-50 px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <div className="mx-auto mb-12 max-w-2xl text-center">
-              <span className="text-sm font-bold uppercase tracking-[0.18em] text-blue-700">How we can help</span>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            <div className="mx-auto mb-9 max-w-2xl text-center">
+              <span className="inline-flex items-center rounded-full border border-blue-100 bg-white px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-blue-700 shadow-sm">
+                How we can help
+              </span>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
                 Services for every step forward
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-600">
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
                 Practical expertise and personal support for your business, home, and next adventure.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
               {services.map((service, index) => (
                 <article
                   key={service.id}
                   id={service.id}
-                  className="group scroll-mt-8 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/10"
+                  className="group scroll-mt-8 flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_4px_18px_-12px_rgba(15,23,42,0.22)] transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-slate-900/10"
                 >
-                  <div className={`relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br ${service.gradient}`}>
+                  <div className={`relative flex h-28 items-center justify-center overflow-hidden bg-gradient-to-br ${service.gradient}`}>
                     <Image
                       src={service.image}
                       alt=""
@@ -222,26 +330,26 @@ export default function Home() {
                     />
                     <span aria-hidden="true" className="absolute inset-0 bg-slate-950/35" />
                     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent" />
-                    <span className="absolute left-5 top-5 rounded-full border border-white/30 bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-sm">
+                    <span className="absolute left-3 top-3 rounded-full border border-white/30 bg-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm">
                       {service.category}
                     </span>
-                    <span className="absolute right-5 top-5 text-sm font-semibold text-white/70">
+                    <span className="absolute right-3 top-3 text-[11px] font-semibold text-white/75">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <h3 className="min-h-14 text-xl font-bold leading-7 text-slate-950">
+                  <div className="flex flex-1 flex-col p-4">
+                    <h3 className="min-h-10 text-base font-bold leading-5 text-slate-950">
                       {service.title}
                     </h3>
-                    <p className="mt-2 min-h-14 text-sm leading-6 text-slate-600">
+                    <p className="mt-1.5 min-h-10 text-xs leading-5 text-slate-600">
                       {service.description}
                     </p>
                     {"href" in service ? (
                       <Link
                         href={service.href}
-                        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-800 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                        className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
                       >
-                        <service.icon aria-hidden="true" className="h-5 w-5" />
+                        <service.icon aria-hidden="true" className="h-4 w-4" />
                         Visit Online Shop
                         <span aria-hidden="true" className="ml-auto">→</span>
                       </Link>
@@ -250,10 +358,11 @@ export default function Home() {
                         href={`${whatsappUrl}?text=${encodeURIComponent(service.message)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+                        aria-label={`Contact us about ${service.title}`}
+                        className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                       >
-                        <WhatsAppIcon className="h-5 w-5" />
-                        Enquire on WhatsApp
+                        <WhatsAppIcon className="h-4 w-4" />
+                        Contact now
                         <span aria-hidden="true" className="ml-auto">↗</span>
                       </a>
                     )}
@@ -292,9 +401,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1fr_2fr]">
           <div>
             <a href="#" className="inline-flex items-center gap-3" aria-label="Shree Shyam home">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-sm font-black tracking-tight text-white">
-                SS
-              </span>
+              <Image src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain" />
               <span className="text-xl font-bold">Shree Shyam</span>
             </a>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">
