@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
+import Link from 'next/link'
 
 export const metadata: Metadata = {
   title: 'Customized Products | ShreeShyams.in',
@@ -21,6 +22,12 @@ const ideas = [
     icon: '🎁',
     title: 'Personalized gifts',
     description: 'Share the occasion and recipient to explore a personal gift idea.',
+  },
+  {
+    icon: '👕',
+    title: 'Customized hoodies',
+    description: 'Explore hoodie designs that can be personalized with names, photos, or logos.',
+    href: '/customized-products/hoodies',
   },
 ]
 
@@ -72,7 +79,7 @@ export default function CustomizedProductsPage() {
             {ideas.map((idea) => (
               <article
                 key={idea.title}
-                className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
               >
                 <span
                   aria-hidden="true"
@@ -86,6 +93,14 @@ export default function CustomizedProductsPage() {
                 <p className="mt-2 text-sm leading-6 text-gray-600">
                   {idea.description}
                 </p>
+                {idea.href && (
+                  <Link
+                    href={idea.href}
+                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-900"
+                  >
+                    View hoodie samples
+                  </Link>
+                )}
               </article>
             ))}
           </div>
