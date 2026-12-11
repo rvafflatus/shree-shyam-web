@@ -33,9 +33,9 @@ If the demo account credentials are missing or invalid, or the database migratio
 
 ## Private Resort Management
 
-The private owner workspace is available at `/resort-management`. Sign in with the configured Shree Shyam owner/admin Supabase account; the same account can be used on multiple devices. Its records are stored in Supabase under that user's ID and are separate from the public sample property.
+Hotel owners can create accounts at `/resort-signup`; each account gets a separate property and private records. Owners sign in at `/login?next=/resort-management`. Property memberships and row-level security keep each tenant's records isolated, while the public `/hotel-demo` remains a separate sample workspace.
 
-Apply `supabase/migrations/20261208_hotel_pms_demo.sql` first, then `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`. Deploy the app and open `/resort-management` on each device. A new owner workspace starts with vacant rooms and no guest, booking, payment, or food-order records; it does not copy the shared demo data. Do not enter real guest data on `/hotel-demo`.
+Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sql`, `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`, then `supabase/migrations/20261211190000_multi_tenant_hotel_workspaces.sql`. In Supabase Auth URL Configuration, allow the deployed `/resort-management` URL (and the local URL when developing) as a redirect. Deploy the app and use the same site URL on each device. A new hotel starts with vacant rooms and no guest, booking, payment, or food-order records; its data is not copied from the public demo.
 
 ## Password Recovery
 

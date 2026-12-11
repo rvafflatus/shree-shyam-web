@@ -1,61 +1,71 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { Hotel } from 'lucide-react'
 import HotelDemo from '@/components/hotel-demo/HotelDemo'
-import { isAccountingAdmin } from '@/utils/accounting/access'
+import { DEMO_PROPERTY_ID, TABLES } from '@/components/hotel-demo/data'
 import { createClient } from '@/utils/supabase/client'
 
-type GateState =
+type AuthState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'denied' }
-  | { status: 'ready'; ownerId: string }
+  | { status: 'signed-in'; userId: string }
+
+type WorkspaceState =
+  | { status: 'loading' }
+  | { status: 'error'; userId: string; message: string }
+  | { status: 'onboarding'; userId: string }
+  | { status: 'ready'; userId: string; propertyId: string }
 
 const resortLoginUrl = '/login?next=%2Fresort-management'
 
 export default function ResortManagementGate() {
   const router = useRouter()
-  const [gate, setGate] = useState<GateState>({ status: 'loading' })
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
+  const [auth, setAuth] = useState<AuthState>({ status: 'loading' })
+  const [workspace, setWorkspace] = useState<WorkspaceState>({ status: 'loading' })
+  const [isCreating, setIsCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
 
   useEffect(() => {
     let active = true
     let subscription: ReturnType<SupabaseClient['auth']['onAuthStateChange']>['data']['subscription'] | undefined
 
-    function handleSession(session: Session | null) {
-      if (!active) return
-      if (!session) {
-        setGate({ status: 'loading' })
-        router.replace(resortLoginUrl)
-      } else if (!isAccountingAdmin(session.user)) {
-        setGate({ status: 'denied' })
-      } else {
-        setGate({ status: 'ready', ownerId: session.user.id })
-      }
-    }
-
     void Promise.resolve()
       .then(() => createClient())
       .then((client) => {
         if (!active) return
+        setSupabase(client)
+
         const {
           data: { subscription: authSubscription },
-        } = client.auth.onAuthStateChange((_event, session) => handleSession(session))
+        } = client.auth.onAuthStateChange((_event, session) => {
+          if (!active) return
+          if (!session) {
+            setAuth({ status: 'loading' })
+            router.replace(resortLoginUrl)
+          } else {
+            setAuth({ status: 'signed-in', userId: session.user.id })
+          }
+        })
         subscription = authSubscription
+
         return client.auth.getSession().then(({ data, error }) => {
           if (!active) return
           if (error) {
-            setGate({ status: 'error', message: `Unable to verify your sign-in: ${error.message}` })
-            return
+            setAuth({ status: 'error', message: `Unable to verify your sign-in: ${error.message}` })
+          } else if (data.session) {
+            setAuth({ status: 'signed-in', userId: data.session.user.id })
+          } else {
+            router.replace(resortLoginUrl)
           }
-          handleSession(data.session)
         })
       })
       .catch((error: unknown) => {
         if (active) {
-          setGate({
+          setAuth({
             status: 'error',
             message: error instanceof Error ? error.message : 'Unable to verify your sign-in.',
           })
@@ -68,38 +78,145 @@ export default function ResortManagementGate() {
     }
   }, [router])
 
-  if (gate.status === 'ready') {
-    return <HotelDemo ownerUserId={gate.ownerId} />
+  const signedInUserId = auth.status === 'signed-in' ? auth.userId : null
+
+  useEffect(() => {
+    if (!supabase || !signedInUserId) return
+    let active = true
+
+    void Promise.resolve(
+      supabase
+        .from(TABLES.properties)
+        .select('id')
+        .neq('id', DEMO_PROPERTY_ID)
+        .limit(1)
+        .maybeSingle(),
+    )
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          setWorkspace({
+            status: 'error',
+            userId: signedInUserId,
+            message: `Unable to load your hotel workspace: ${error.message}`,
+          })
+        } else if (data?.id) {
+          setWorkspace({ status: 'ready', userId: signedInUserId, propertyId: data.id })
+        } else {
+          setWorkspace({ status: 'onboarding', userId: signedInUserId })
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setWorkspace({
+            status: 'error',
+            userId: signedInUserId,
+            message: error instanceof Error ? error.message : 'Unable to load your hotel workspace.',
+          })
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [signedInUserId, supabase])
+
+  async function createWorkspace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !signedInUserId) return
+
+    const formData = new FormData(event.currentTarget)
+    const name = String(formData.get('hotelName') ?? '').trim()
+    const city = String(formData.get('city') ?? '').trim()
+    setCreateError('')
+    setIsCreating(true)
+
+    try {
+      const { data, error } = await supabase.rpc('create_hotel_property', {
+        p_name: name,
+        p_city: city,
+      })
+      if (error) throw new Error(error.message)
+      if (typeof data !== 'string') {
+        throw new Error('The database did not return a hotel property ID.')
+      }
+      setWorkspace({ status: 'ready', userId: signedInUserId, propertyId: data })
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Unable to create the hotel workspace.')
+    } finally {
+      setIsCreating(false)
+    }
   }
 
+  if (auth.status === 'error') {
+    return <GateMessage title="Sign-in unavailable" message={auth.message} href={resortLoginUrl} linkText="Return to sign in" />
+  }
+
+  if (auth.status !== 'signed-in' || !supabase) {
+    return <GateLoading message="Checking your hotel account…" />
+  }
+
+  if (workspace.status === 'ready' && workspace.userId === signedInUserId) {
+    return <HotelDemo propertyId={workspace.propertyId} />
+  }
+
+  if (workspace.status === 'onboarding' && workspace.userId === signedInUserId) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-white">
+        <section className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 p-7 shadow-2xl">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
+            <Hotel size={24} />
+          </span>
+          <h1 className="mt-5 text-center text-xl font-semibold">Set up your hotel workspace</h1>
+          <p className="mt-2 text-center text-sm text-slate-300">
+            Create a private property space. Your rooms and records will be isolated from other hotels.
+          </p>
+          <form className="mt-6 space-y-4" onSubmit={createWorkspace}>
+            <label className="block text-sm font-medium text-slate-200">
+              Hotel / property name
+              <input name="hotelName" required maxLength={120} className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white" />
+            </label>
+            <label className="block text-sm font-medium text-slate-200">
+              City
+              <input name="city" required maxLength={120} className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white" />
+            </label>
+            {createError && <p role="alert" className="rounded-lg bg-red-950/60 p-3 text-sm text-red-200">{createError}</p>}
+            <button type="submit" disabled={isCreating} className="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-slate-950 disabled:opacity-60">
+              {isCreating ? 'Creating workspace…' : 'Create my hotel workspace'}
+            </button>
+          </form>
+        </section>
+      </main>
+    )
+  }
+
+  if (workspace.status === 'error' && workspace.userId === signedInUserId) {
+    return <GateMessage title="Hotel workspace unavailable" message={workspace.message} href={resortLoginUrl} linkText="Try signing in again" />
+  }
+
+  return <GateLoading message="Loading your private hotel workspace…" />
+}
+
+function GateLoading({ message }: { message: string }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
+      <p role="status" className="text-sm text-slate-200">{message}</p>
+    </main>
+  )
+}
+
+function GateMessage({ title, message, href, linkText }: { title: string; message: string; href: string; linkText: string }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
       <section className="w-full max-w-md rounded-2xl border border-white/10 bg-white/5 p-7 text-center shadow-2xl">
         <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-amber-400 text-slate-950">
           <Hotel size={24} />
         </span>
-        {gate.status === 'loading' ? (
-          <>
-            <h1 className="mt-5 text-xl font-semibold">Checking your resort account…</h1>
-            <p className="mt-2 text-sm text-slate-300">Your private resort workspace will open after sign-in.</p>
-          </>
-        ) : gate.status === 'denied' ? (
-          <>
-            <h1 className="mt-5 text-xl font-semibold">Owner account required</h1>
-            <p className="mt-2 text-sm text-slate-300">Sign in with your configured Shree Shyam owner/admin account.</p>
-            <a className="mt-5 inline-block rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-950" href={resortLoginUrl}>
-              Sign in
-            </a>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-5 text-xl font-semibold">Resort database unavailable</h1>
-            <p role="alert" className="mt-2 break-words text-sm text-red-200">{gate.message}</p>
-            <a className="mt-5 inline-block text-sm font-semibold text-amber-300 underline" href={resortLoginUrl}>
-              Return to sign in
-            </a>
-          </>
-        )}
+        <h1 className="mt-5 text-xl font-semibold">{title}</h1>
+        <p role="alert" className="mt-2 break-words text-sm text-red-200">{message}</p>
+        <a className="mt-5 inline-block text-sm font-semibold text-amber-300 underline" href={href}>
+          {linkText}
+        </a>
       </section>
     </main>
   )
