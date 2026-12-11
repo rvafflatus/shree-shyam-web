@@ -8,6 +8,11 @@ import { isAccountingAdmin } from '@/utils/accounting/access';
 const demoEmail =
   process.env.NEXT_PUBLIC_DEMO_EMAIL ?? 'demo@shreeshyams.in';
 
+function getPostLoginPath() {
+  const nextPath = new URLSearchParams(window.location.search).get('next');
+  return nextPath === '/resort-management' ? nextPath : '/admin/accounting';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [supabase] = useState(createClient);
@@ -32,8 +37,12 @@ export default function LoginPage() {
       if (!user) return;
 
       const accessRole = user.app_metadata.accounting_role;
-      if (accessRole === 'demo' || isAccountingAdmin(user)) {
+      if (accessRole === 'demo') {
         router.replace('/admin/accounting');
+        return;
+      }
+      if (isAccountingAdmin(user)) {
+        router.replace(getPostLoginPath());
         return;
       }
 
@@ -87,7 +96,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace('/admin/accounting');
+      router.replace(getPostLoginPath());
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to sign in. Please try again.',

@@ -31,6 +31,12 @@ Before deploying the demo login:
 
 If the demo account credentials are missing or invalid, or the database migration has not been applied, the login and data access errors are shown in the UI.
 
+## Private Resort Management
+
+The private owner workspace is available at `/resort-management`. Sign in with the configured Shree Shyam owner/admin Supabase account; the same account can be used on multiple devices. Its records are stored in Supabase under that user's ID and are separate from the public sample property.
+
+Apply `supabase/migrations/20261208_hotel_pms_demo.sql` first, then `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`. Deploy the app and open `/resort-management` on each device. A new owner workspace starts with vacant rooms and no guest, booking, payment, or food-order records; it does not copy the shared demo data. Do not enter real guest data on `/hotel-demo`.
+
 ## Password Recovery
 
 The login page includes a password reset flow. In Supabase, add the app's reset route to **Authentication → URL Configuration → Redirect URLs** for each environment, such as `http://localhost:3000/reset-password` for local development and `https://your-domain/reset-password` for production. Recovery emails must also be enabled and deliverable in the project's email settings.
