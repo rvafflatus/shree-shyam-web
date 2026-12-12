@@ -224,8 +224,6 @@ export default function Home() {
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
             <a className="transition hover:text-blue-700" href="#services">Our Services</a>
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
-            <Link className="transition hover:text-blue-700" href="/shop">Online Shop</Link>
-            <Link className="transition hover:text-blue-700" href="/resort-demo">Resort Demo</Link>
           </nav>
           <a
             href={whatsappUrl}
@@ -411,17 +409,24 @@ export default function Home() {
           </div>
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Quick links</h2>
-            <nav aria-label="Service quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <nav aria-label="Home page quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {services.map((service) => (
-                <a
-                  key={service.id}
-                  href={`#${service.id}`}
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  {service.title}
-                </a>
+                "href" in service ? (
+                  <Link key={service.id} href={service.href} className="text-slate-400 transition hover:text-white">
+                    {service.title}
+                  </Link>
+                ) : (
+                  <a
+                    key={service.id}
+                    href={`#${service.id}`}
+                    className="text-slate-400 transition hover:text-white"
+                  >
+                    {service.title}
+                  </a>
+                )
               ))}
               <Link href="/services" className="text-slate-400 transition hover:text-white">e-Mitra Portals</Link>
+              <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
             </nav>
           </div>
         </div>
