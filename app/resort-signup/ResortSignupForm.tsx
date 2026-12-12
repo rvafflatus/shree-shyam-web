@@ -1,0 +1,135 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/utils/supabase/client'
+
+export default function ResortSignupForm() {
+  const router = useRouter()
+  const [hotelName, setHotelName] = useState('')
+  const [city, setCity] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [confirmationMessage, setConfirmationMessage] = useState('')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setIsSubmitting(true)
+    setErrorMessage('')
+    setConfirmationMessage('')
+
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            hotel_signup: true,
+            hotel_name: hotelName.trim(),
+            hotel_city: city.trim(),
+          },
+          emailRedirectTo: `${window.location.origin}/resort-management`,
+        },
+      })
+
+      if (error) {
+        setErrorMessage(error.message)
+        return
+      }
+
+      if (data.session) {
+        router.replace('/resort-management')
+        return
+      }
+
+      setConfirmationMessage(
+        'Account created. Check your email to confirm it, then sign in to open your hotel workspace.',
+      )
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Unable to create the hotel account.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-white">
+      <section className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl sm:p-8">
+        <p className="text-sm font-semibold uppercase tracking-wide text-amber-300">Shree Shyam Resort</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Create your hotel workspace</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-300">
+          Your hotel gets its own private records. You can sign in on multiple devices with this account.
+        </p>
+
+        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+          <label className="block text-sm font-medium text-slate-200">
+            Hotel / property name
+            <input
+              required
+              maxLength={120}
+              autoComplete="organization"
+              value={hotelName}
+              onChange={(event) => setHotelName(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white outline-none focus:border-amber-400"
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-200">
+            City
+            <input
+              required
+              maxLength={120}
+              autoComplete="address-level2"
+              value={city}
+              onChange={(event) => setCity(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white outline-none focus:border-amber-400"
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-200">
+            Owner email
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white outline-none focus:border-amber-400"
+            />
+          </label>
+          <label className="block text-sm font-medium text-slate-200">
+            Password
+            <input
+              required
+              type="password"
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-white outline-none focus:border-amber-400"
+            />
+          </label>
+
+          {errorMessage && <p role="alert" className="rounded-lg bg-red-950/60 p-3 text-sm text-red-200">{errorMessage}</p>}
+          {confirmationMessage && <p role="status" className="rounded-lg bg-emerald-950/60 p-3 text-sm text-emerald-200">{confirmationMessage}</p>}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
+          >
+            {isSubmitting ? 'Creating workspace…' : 'Create private workspace'}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-300">
+          Already have an account?{' '}
+          <a className="font-semibold text-amber-300 underline" href="/login?next=%2Fresort-management">
+            Sign in
+          </a>
+        </p>
+      </section>
+    </main>
+  )
+}

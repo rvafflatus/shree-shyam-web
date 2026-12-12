@@ -8,6 +8,11 @@ import { isAccountingAdmin } from '@/utils/accounting/access';
 const demoEmail =
   process.env.NEXT_PUBLIC_DEMO_EMAIL ?? 'demo@shreeshyams.in';
 
+function getPostLoginPath() {
+  const nextPath = new URLSearchParams(window.location.search).get('next');
+  return nextPath === '/resort-management' ? nextPath : '/admin/accounting';
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [supabase] = useState(createClient);
@@ -32,8 +37,13 @@ export default function LoginPage() {
       if (!user) return;
 
       const accessRole = user.app_metadata.accounting_role;
-      if (accessRole === 'demo' || isAccountingAdmin(user)) {
+      if (accessRole === 'demo') {
         router.replace('/admin/accounting');
+        return;
+      }
+      const nextPath = getPostLoginPath();
+      if (isAccountingAdmin(user) || nextPath === '/resort-management') {
+        router.replace(nextPath);
         return;
       }
 
@@ -77,7 +87,8 @@ export default function LoginPage() {
         return;
       }
 
-      if (!isAccountingAdmin(data.user)) {
+      const nextPath = getPostLoginPath();
+      if (!isAccountingAdmin(data.user) && (nextPath !== '/resort-management' || data.user.app_metadata.accounting_role === 'demo')) {
         const { error: signOutError } = await supabase.auth.signOut();
         setErrorMessage(
           signOutError
@@ -87,7 +98,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace('/admin/accounting');
+      router.replace(nextPath);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Unable to sign in. Please try again.',
@@ -172,7 +183,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wide text-blue-700">
-          Shree Shyam Accounting
+          Shree Shyam Workspaces
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
           {isResettingPassword ? 'Reset your password' : 'Sign in to your workspace'}
@@ -180,7 +191,7 @@ export default function LoginPage() {
         <p className="mt-2 text-sm leading-6 text-slate-600">
           {isResettingPassword
             ? 'Enter your account email and we will send you a password reset link.'
-            : 'Use your staff account, or explore reports in read-only Demo Mode.'}
+            : 'Sign in to your Shree Shyam workspace, or explore reports in read-only Demo Mode.'}
         </p>
 
         <form
@@ -296,6 +307,12 @@ export default function LoginPage() {
             </button>
             <p className="mt-3 text-center text-xs leading-5 text-slate-500">
               Demo sessions can view accounting records but cannot make changes.
+            </p>
+            <p className="mt-4 text-center text-sm text-slate-600">
+              Hotel owner?{' '}
+              <a className="font-semibold text-blue-700 underline" href="/resort-signup">
+                Create a private hotel workspace
+              </a>
             </p>
           </>
         )}

@@ -35,10 +35,12 @@ import {
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
 import {
   createId,
+  createOwnerSeedData,
   createSeedData,
   DEMO_PROPERTY_ID,
   DEMO_PROPERTY_NAME,
@@ -371,10 +373,14 @@ function RoomDrawer({
   )
 }
 
-export default function HotelDemo() {
+export default function HotelDemo({ propertyId: workspacePropertyId }: { propertyId?: string } = {}) {
+  const router = useRouter()
   const [language, setLanguage] = useState<Language>('hi')
   const isHydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false)
-  const isUnlocked = useSyncExternalStore(subscribeToDemoSession, isDemoUnlocked, () => false)
+  const isDemoUnlockedSession = useSyncExternalStore(subscribeToDemoSession, isDemoUnlocked, () => false)
+  const isPrivateWorkspace = Boolean(workspacePropertyId)
+  const isUnlocked = isPrivateWorkspace || isDemoUnlockedSession
+  const propertyId = workspacePropertyId ?? DEMO_PROPERTY_ID
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState(false)
   const [activeTab, setActiveTab] = useState<TabId>('frontdesk')
@@ -382,6 +388,8 @@ export default function HotelDemo() {
   const [dataLoaded, setDataLoaded] = useState(false)
   const [connection, setConnection] = useState<'connecting' | 'live' | 'local'>('connecting')
   const [connectionNote, setConnectionNote] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [pendingSaves, setPendingSaves] = useState(0)
   const [supabaseClient, setSupabaseClient] = useState<SupabaseClient | null>(null)
   const [toast, setToast] = useState<{ id: string; message: string } | null>(null)
   const [roomDrawerId, setRoomDrawerId] = useState<string | null>(null)
@@ -426,24 +434,27 @@ export default function HotelDemo() {
 
     async function loadDemo() {
       setDataLoaded(false)
+      setLoadError('')
       try {
-        const saved = localStorage.getItem('hotel-demo-data')
-        if (saved) {
-          const parsed: unknown = JSON.parse(saved)
-          if (isStoredDemoData(parsed) && active) setHotelData(parsed)
+        if (!isPrivateWorkspace) {
+          const saved = localStorage.getItem('hotel-demo-data')
+          if (saved) {
+            const parsed: unknown = JSON.parse(saved)
+            if (isStoredDemoData(parsed) && active) setHotelData(parsed)
+          }
         }
 
         const client = createClient()
         setSupabaseClient(client)
-        const seed = createSeedData()
+        const seed = isPrivateWorkspace ? createOwnerSeedData(propertyId) : createSeedData()
         const [properties, rooms, reservations, menuItems, orders, payments, reminders] = await Promise.all([
-          client.from(TABLES.properties).select('*').eq('id', DEMO_PROPERTY_ID),
-          client.from(TABLES.rooms).select('*').eq('property_id', DEMO_PROPERTY_ID),
-          client.from(TABLES.reservations).select('*').eq('property_id', DEMO_PROPERTY_ID),
-          client.from(TABLES.menuItems).select('*').eq('property_id', DEMO_PROPERTY_ID),
-          client.from(TABLES.orders).select('*').eq('property_id', DEMO_PROPERTY_ID),
-          client.from(TABLES.payments).select('*').eq('property_id', DEMO_PROPERTY_ID),
-          client.from(TABLES.reminders).select('*').eq('property_id', DEMO_PROPERTY_ID),
+          client.from(TABLES.properties).select('*').eq('id', propertyId),
+          client.from(TABLES.rooms).select('*').eq('property_id', propertyId),
+          client.from(TABLES.reservations).select('*').eq('property_id', propertyId),
+          client.from(TABLES.menuItems).select('*').eq('property_id', propertyId),
+          client.from(TABLES.orders).select('*').eq('property_id', propertyId),
+          client.from(TABLES.payments).select('*').eq('property_id', propertyId),
+          client.from(TABLES.reminders).select('*').eq('property_id', propertyId),
         ])
         const results = [properties, rooms, reservations, menuItems, orders, payments, reminders]
         const failed = results.find((result) => result.error)
@@ -464,18 +475,20 @@ export default function HotelDemo() {
         }
         await seedTableIfEmpty(TABLES.properties, !propertyRows.length, [seed.property])
         await seedTableIfEmpty(TABLES.rooms, !roomRows.length, seed.rooms)
-        await seedTableIfEmpty(TABLES.reservations, !reservationRows.length, seed.reservations)
-        await seedTableIfEmpty(TABLES.menuItems, !menuRows.length, seed.menuItems)
-        await seedTableIfEmpty(TABLES.orders, !orderRows.length, seed.orders)
-        await seedTableIfEmpty(TABLES.payments, !paymentRows.length, seed.payments)
+        if (!isPrivateWorkspace) {
+          await seedTableIfEmpty(TABLES.reservations, !reservationRows.length, seed.reservations)
+          await seedTableIfEmpty(TABLES.menuItems, !menuRows.length, seed.menuItems)
+          await seedTableIfEmpty(TABLES.orders, !orderRows.length, seed.orders)
+          await seedTableIfEmpty(TABLES.payments, !paymentRows.length, seed.payments)
+        }
 
         setHotelData({
           property: (propertyRows[0] ?? seed.property) as HotelDemoData['property'],
           rooms: (roomRows.length ? roomRows : seed.rooms) as HotelDemoData['rooms'],
-          reservations: (reservationRows.length ? reservationRows : seed.reservations) as HotelDemoData['reservations'],
-          menuItems: (menuRows.length ? menuRows : seed.menuItems) as HotelDemoData['menuItems'],
-          orders: (orderRows.length ? orderRows : seed.orders) as HotelDemoData['orders'],
-          payments: (paymentRows.length ? paymentRows : seed.payments) as HotelDemoData['payments'],
+          reservations: (isPrivateWorkspace ? reservationRows : reservationRows.length ? reservationRows : seed.reservations) as HotelDemoData['reservations'],
+          menuItems: (isPrivateWorkspace ? menuRows : menuRows.length ? menuRows : seed.menuItems) as HotelDemoData['menuItems'],
+          orders: (isPrivateWorkspace ? orderRows : orderRows.length ? orderRows : seed.orders) as HotelDemoData['orders'],
+          payments: (isPrivateWorkspace ? paymentRows : paymentRows.length ? paymentRows : seed.payments) as HotelDemoData['payments'],
           reminders: reminderRows as HotelDemoData['reminders'],
         })
         setReminderLogs(reminderRows.map((reminder) => ({
@@ -492,11 +505,16 @@ export default function HotelDemo() {
         setConnection('local')
         const message = error instanceof Error ? error.message : 'Supabase is not configured for this demo.'
         setConnectionNote(message)
-        showToast('Sample hotel data is ready in browser demo mode.')
+        if (isPrivateWorkspace) {
+          setLoadError(`Could not load your private resort data: ${message}`)
+        } else {
+          showToast('Sample hotel data is ready in browser demo mode.')
+        }
       } finally {
         if (active) {
           setDataLoaded(true)
-          setGuestRoomId((current) => current || createSeedData().rooms.find(isRoomOccupied)?.id || '')
+          const seed = isPrivateWorkspace ? createOwnerSeedData(propertyId) : createSeedData()
+          setGuestRoomId((current) => current || seed.rooms.find(isRoomOccupied)?.id || '')
         }
       }
     }
@@ -505,17 +523,27 @@ export default function HotelDemo() {
     return () => {
       active = false
     }
-  }, [isUnlocked, showToast])
+  }, [isUnlocked, isPrivateWorkspace, propertyId, showToast])
 
   useEffect(() => {
-    if (!isUnlocked || !dataLoaded) return
+    if (!isUnlocked || !dataLoaded || isPrivateWorkspace) return
     try {
       localStorage.setItem('hotel-demo-data', JSON.stringify(hotelData))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Browser storage is unavailable.'
       console.error(`Unable to persist hotel demo data: ${message}`, error)
     }
-  }, [hotelData, isUnlocked, dataLoaded])
+  }, [hotelData, isUnlocked, dataLoaded, isPrivateWorkspace])
+
+  useEffect(() => {
+    if (!isPrivateWorkspace || pendingSaves === 0) return
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [isPrivateWorkspace, pendingSaves])
 
   const occupiedCount = hotelData.rooms.filter(isRoomOccupied).length
   const availableCount = hotelData.rooms.filter((room) => room.status === 'vacant' && room.housekeeping_status === 'clean').length
@@ -533,20 +561,50 @@ export default function HotelDemo() {
 
   async function saveRows(table: HotelTable, rows: object[]) {
     const client = supabaseClient
-    if (!client || !rows.length) return
+    if (!rows.length) return
+    if (!client) {
+      if (isPrivateWorkspace) {
+        setLoadError('The cloud database is disconnected. This change was not saved; reload to restore the last saved records.')
+        showToast('Database unavailable. This change was not saved.')
+      }
+      return
+    }
+    setPendingSaves((count) => count + 1)
     try {
       const { error } = await client.from(table).upsert(rows)
       if (error) throw error
       setConnection('live')
+      setConnectionNote('')
     } catch (error) {
       setConnection('local')
       const message = error instanceof Error ? error.message : 'Could not save this demo update to Supabase.'
       setConnectionNote(message)
-      showToast('Update saved in this browser; Supabase sync needs attention.')
+      if (isPrivateWorkspace) {
+        setLoadError(`Cloud save failed: ${message}. This change was not saved; reload to restore the last saved records.`)
+        showToast('Cloud save failed. This change was not saved.')
+      } else {
+        showToast('Update saved in this browser; Supabase sync needs attention.')
+      }
+    } finally {
+      setPendingSaves((count) => Math.max(0, count - 1))
     }
   }
 
-  function lockDemo() {
+  async function lockDemo() {
+    if (isPrivateWorkspace) {
+      try {
+        const client = supabaseClient ?? createClient()
+        const { error } = await client.auth.signOut()
+        if (error) {
+          showToast(`Sign-out failed: ${error.message}`)
+          return
+        }
+        router.replace('/login?next=%2Fresort-management')
+      } catch (error) {
+        showToast(error instanceof Error ? `Sign-out failed: ${error.message}` : 'Sign-out failed.')
+      }
+      return
+    }
     lockDemoSession()
     setPin('')
   }
@@ -608,7 +666,7 @@ export default function HotelDemo() {
     const booking: HotelReservation = {
       ...existingBooking,
       id,
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       booking_code: existingBooking?.booking_code ?? `SS-${createId().slice(-5).toUpperCase()}`,
       source: existingBooking?.source ?? 'Walk-in',
@@ -639,7 +697,7 @@ export default function HotelDemo() {
     }
     const payment: HotelPayment | null = values.advance > 0 ? {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       reservation_id: id,
       amount: values.advance,
@@ -669,7 +727,7 @@ export default function HotelDemo() {
     }
     const payment: HotelPayment = {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       reservation_id: hotelData.reservations.find((booking) => booking.room_id === room.id && booking.status === 'checked_in')?.id ?? null,
       amount,
@@ -709,7 +767,7 @@ export default function HotelDemo() {
     }
     const order: HotelFoodOrder = {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       reservation_id: hotelData.reservations.find((booking) => booking.room_id === room.id && booking.status === 'checked_in')?.id ?? null,
       room_number: room.room_number,
@@ -785,7 +843,7 @@ export default function HotelDemo() {
     const guest = names[hotelData.reservations.length % names.length]
     const booking: HotelReservation = {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       booking_code: `OTA-${createId().slice(-5).toUpperCase()}`,
       source: ['MakeMyTrip', 'Booking.com', 'Goibibo'][hotelData.reservations.length % 3],
@@ -817,6 +875,7 @@ export default function HotelDemo() {
   }
 
   function resetDemo() {
+    if (isPrivateWorkspace) return
     const seed = createSeedData()
     setHotelData(seed)
     setCart({})
@@ -829,7 +888,7 @@ export default function HotelDemo() {
     if (client) {
       void (async () => {
         for (const table of [TABLES.reminders, TABLES.payments, TABLES.orders, TABLES.reservations, TABLES.rooms, TABLES.menuItems]) {
-          const { error } = await client.from(table).delete().eq('property_id', DEMO_PROPERTY_ID)
+          const { error } = await client.from(table).delete().eq('property_id', propertyId)
           if (error) throw new Error(`Could not reset ${table}: ${error.message}`)
         }
         const writes = [
@@ -864,7 +923,7 @@ export default function HotelDemo() {
     const items: OrderItem[] = cartItems.map((item) => ({ name: item.name_en, quantity: cart[item.id], price: item.price }))
     const order: HotelFoodOrder = {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: selectedGuestRoom.id,
       reservation_id: hotelData.reservations.find((booking) => booking.room_id === selectedGuestRoom.id && booking.status === 'checked_in')?.id ?? null,
       room_number: selectedGuestRoom.room_number,
@@ -921,7 +980,7 @@ export default function HotelDemo() {
         const log = { room: target.room_number, phone: target.current_guest_phone, guest: target.current_guest_name, time: formatTime() }
         const reminder = {
           id: createId(),
-          property_id: DEMO_PROPERTY_ID,
+          property_id: propertyId,
           room_id: target.id,
           room_number: target.room_number,
           guest_name: target.current_guest_name,
@@ -1016,7 +1075,7 @@ export default function HotelDemo() {
     const total = room.base_rate * nights * (room.base_rate > 7500 ? 1.18 : 1.12)
     const booking: HotelReservation = {
       id: createId(),
-      property_id: DEMO_PROPERTY_ID,
+      property_id: propertyId,
       room_id: room.id,
       booking_code: `DIR-${createId().slice(-5).toUpperCase()}`,
       source: 'Direct',
@@ -1186,7 +1245,7 @@ export default function HotelDemo() {
               <div className={styles.deskStat}><span className={styles.statIconGreen}><BedDouble size={17} /></span><span><b>{availableCount} rooms ready</b><small>Inspected & guest-ready</small></span><ChevronRight size={16} /></div>
             </section>
             <section className={styles.helpPanel}><span className={styles.helpIcon}><Sparkles size={17} /></span><div><b>बस पूछिए, जवाब मिलेगा</b><p>अपने होटल का live data Hindi में पूछें।</p><button type="button" onClick={() => setActiveTab('assistant')}>Try WhatsApp AI <ChevronRight size={14} /></button></div></section>
-            <div className={styles.safetyNote}><ShieldCheck size={16} /><span>Demo data only · कृपया असली guest ID details न डालें।</span></div>
+            <div className={styles.safetyNote}><ShieldCheck size={16} /><span>{isPrivateWorkspace ? 'Private resort records · guest details are stored in your secured workspace.' : 'Demo data only · कृपया असली guest ID details न डालें।'}</span></div>
           </aside>
         </div>
       </div>
@@ -1368,13 +1427,13 @@ export default function HotelDemo() {
     <main className={styles.appShell}>
       <header className={styles.topbar}>
         <div className={styles.brandLockup}><span className={styles.brandSymbol}><Hotel size={20} /></span><span><strong>SHREE SHYAM</strong><small>HERITAGE & SUITES</small></span></div>
-        <div className={styles.topbarCenter}><span className={styles.propertyDot} /><span>{DEMO_PROPERTY_NAME}</span><ChevronDown size={14} /></div>
+        <div className={styles.topbarCenter}><span className={styles.propertyDot} /><span>{hotelData.property.name}</span><ChevronDown size={14} /></div>
         <div className={styles.headerActions}>
-          <span className={`${styles.connectionBadge} ${connection === 'live' ? styles.connectionLive : connection === 'local' ? styles.connectionLocal : ''}`} title={connectionNote}><i />{connection === 'live' ? 'Supabase live' : connection === 'local' ? 'Browser demo' : 'Connecting'}</span>
+          <span className={`${styles.connectionBadge} ${connection === 'live' ? styles.connectionLive : connection === 'local' ? styles.connectionLocal : ''}`} title={connectionNote}><i />{pendingSaves > 0 ? 'Saving to cloud…' : connection === 'live' ? 'Supabase live' : connection === 'local' ? (isPrivateWorkspace ? 'Cloud unavailable' : 'Browser demo') : 'Connecting'}</span>
           <button type="button" className={styles.languageToggle} onClick={() => setLanguage((current) => current === 'hi' ? 'en' : 'hi')} aria-label="Switch language"><Languages size={16} /><span>{language === 'hi' ? 'हिंदी' : 'English'}</span><b>↔</b>{language === 'hi' ? 'EN' : 'हि'}</button>
-          <button type="button" className={styles.otaHeaderButton} onClick={simulateOtaBooking} aria-label="Simulate OTA booking"><BellRing size={16} /><span>Simulate OTA booking</span></button>
-          <button type="button" className={styles.resetButton} onClick={resetDemo} aria-label="Reset demo data"><RefreshCw size={15} /><span>Reset</span></button>
-          <button type="button" className={styles.lockButton} onClick={lockDemo} aria-label="Lock demo"><LogOut size={15} /><span>Lock demo</span></button>
+          {!isPrivateWorkspace && <button type="button" className={styles.otaHeaderButton} onClick={simulateOtaBooking} aria-label="Simulate OTA booking"><BellRing size={16} /><span>Simulate OTA booking</span></button>}
+          {!isPrivateWorkspace && <button type="button" className={styles.resetButton} onClick={resetDemo} aria-label="Reset demo data"><RefreshCw size={15} /><span>Reset</span></button>}
+          <button type="button" className={styles.lockButton} onClick={() => void lockDemo()} aria-label={isPrivateWorkspace ? 'Sign out' : 'Lock demo'}><LogOut size={15} /><span>{isPrivateWorkspace ? 'Sign out' : 'Lock demo'}</span></button>
           <button type="button" className={styles.mobileMenuButton} onClick={() => setMobileMenuOpen((current) => !current)} aria-label="Toggle menu"><Menu size={19} /></button>
         </div>
       </header>
@@ -1382,14 +1441,14 @@ export default function HotelDemo() {
         <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`}>
           <div className={styles.sidebarLabel}>HOTEL OPERATIONS</div>
           <nav aria-label="Hotel demo modules">{tabs.map(({ id, label, english, icon: Icon }) => <button type="button" key={id} onClick={() => { setActiveTab(id); setMobileMenuOpen(false) }} className={`${styles.navItem} ${activeTab === id ? styles.navActive : ''}`}><Icon size={18} /><span><b>{language === 'hi' ? label : english}</b><small>{language === 'hi' ? english : label}</small></span>{activeTab === id && <ChevronRight size={16} />}</button>)}</nav>
-          <div className={styles.sidebarBottom}><div className={styles.avatarHotel}>SS</div><div><b>Front Desk Admin</b><small>Demo workspace</small></div><ChevronDown size={15} /></div>
-          <div className={styles.sidebarTag}><ShieldCheck size={14} /><span>DEMO · SAMPLE DATA</span></div>
+          <div className={styles.sidebarBottom}><div className={styles.avatarHotel}>SS</div><div><b>{isPrivateWorkspace ? 'Resort Owner' : 'Front Desk Admin'}</b><small>{isPrivateWorkspace ? 'Private workspace' : 'Demo workspace'}</small></div><ChevronDown size={15} /></div>
+          <div className={styles.sidebarTag}><ShieldCheck size={14} /><span>{isPrivateWorkspace ? 'PRIVATE · CLOUD SYNC' : 'DEMO · SAMPLE DATA'}</span></div>
         </aside>
         <section className={styles.mainWorkspace}>
-          <div className={styles.mobileTopbar}><span><Hotel size={17} /> {DEMO_PROPERTY_NAME}</span><span className={styles.liveTag}><i /> LIVE</span></div>
-          {connection === 'local' && dataLoaded && <div className={styles.connectionWarning} role="status"><ShieldCheck size={17} /><span><b>Browser demo mode</b> · This browser has the interactive sample. Apply the Supabase migration and configure the public URL/key to enable database sync. Do not enter real guest identity information.<details><summary>Connection details</summary>{connectionNote || 'Supabase is unavailable.'}</details></span></div>}
+          <div className={styles.mobileTopbar}><span><Hotel size={17} /> {hotelData.property.name}</span><span className={styles.liveTag}><i /> LIVE</span></div>
+          {isPrivateWorkspace && loadError ? <div className={styles.connectionWarning} role="alert"><ShieldCheck size={17} /><span><b>Cloud database unavailable</b> · Changes may not have been saved. Do not continue entering records.<details open><summary>Connection details</summary>{loadError}</details><button type="button" onClick={() => window.location.reload()}>Reload saved records</button></span></div> : !isPrivateWorkspace && connection === 'local' && dataLoaded && <div className={styles.connectionWarning} role="status"><ShieldCheck size={17} /><span><b>Browser demo mode</b> · This browser has the interactive sample. Apply the Supabase migration and configure the public URL/key to enable database sync. Do not enter real guest identity information.<details><summary>Connection details</summary>{connectionNote || 'Supabase is unavailable.'}</details></span></div>}
           {!dataLoaded ? <div className={styles.loadingState}><span className={styles.spinner} /><b>{t('Preparing your hotel demo…', 'आपका होटल डेमो तैयार हो रहा है…')}</b><small>{t('Loading sample rooms and reservations', 'कमरे और बुकिंग लोड हो रहे हैं')}</small></div> : (
-            <>
+            !loadError && <>
               {activeTab === 'frontdesk' && renderFrontDesk()}
               {activeTab === 'assistant' && renderAssistant()}
               {activeTab === 'guest' && renderGuestPortal()}
@@ -1397,7 +1456,7 @@ export default function HotelDemo() {
               {activeTab === 'reports' && renderReports()}
             </>
           )}
-          <footer className={styles.appFooter}><span>© {new Date().getFullYear()} Shree Shyam · Hotel PMS Demo</span><span>होटल का सॉफ्टवेयर आपकी अपनी भाषा में <Sparkles size={13} /></span></footer>
+          <footer className={styles.appFooter}><span>© {new Date().getFullYear()} Shree Shyam · {isPrivateWorkspace ? 'Private Resort Management' : 'Hotel PMS Demo'}</span><span>होटल का सॉफ्टवेयर आपकी अपनी भाषा में <Sparkles size={13} /></span></footer>
         </section>
       </div>
 

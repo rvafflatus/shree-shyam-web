@@ -413,15 +413,21 @@ export default function Home() {
           </div>
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Quick links</h2>
-            <nav aria-label="Service quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <nav aria-label="Home page quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {services.map((service) => (
                 <Fragment key={service.id}>
-                  <a
-                    href={`#${service.id}`}
-                    className="text-slate-400 transition hover:text-white"
-                  >
-                    {service.title}
-                  </a>
+                  {"href" in service ? (
+                    <Link href={service.href} className="text-slate-400 transition hover:text-white">
+                      {service.title}
+                    </Link>
+                  ) : (
+                    <a
+                      href={`#${service.id}`}
+                      className="text-slate-400 transition hover:text-white"
+                    >
+                      {service.title}
+                    </a>
+                  )}
                   {service.id === "travel" && (
                     <>
                       <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>

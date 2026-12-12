@@ -140,9 +140,11 @@ export function localDate(offset = 0): string {
 }
 
 export function createId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
 export function createSeedData(): HotelDemoData {
@@ -285,4 +287,35 @@ export function createSeedData(): HotelDemoData {
   ]
 
   return { property, rooms, reservations, menuItems, orders, payments, reminders: [] }
+}
+
+export function createOwnerSeedData(ownerId: string): HotelDemoData {
+  const demo = createSeedData()
+
+  return {
+    property: {
+      ...demo.property,
+      id: ownerId,
+      name: 'Shree Shyam Resort',
+      city: '',
+      gstin: '',
+    },
+    rooms: demo.rooms.map((room) => ({
+      ...room,
+      id: createId(),
+      property_id: ownerId,
+      status: 'vacant' as const,
+      housekeeping_status: 'clean' as const,
+      current_guest_name: null,
+      current_guest_phone: null,
+      check_in_date: null,
+      check_out_date: null,
+      pending_amount: 0,
+    })),
+    reservations: [],
+    menuItems: [],
+    orders: [],
+    payments: [],
+    reminders: [],
+  }
 }

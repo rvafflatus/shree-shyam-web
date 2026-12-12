@@ -31,6 +31,12 @@ Before deploying the demo login:
 
 If the demo account credentials are missing or invalid, or the database migration has not been applied, the login and data access errors are shown in the UI.
 
+## Private Resort Management
+
+Hotel owners can create accounts at `/resort-signup`; each account gets a separate property and private records. Owners sign in at `/login?next=/resort-management`. Property memberships and row-level security keep each tenant's records isolated, while the public `/hotel-demo` remains a separate sample workspace.
+
+Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sql`, `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`, then `supabase/migrations/20261211190000_multi_tenant_hotel_workspaces.sql`. In Supabase Auth URL Configuration, allow the deployed `/resort-management` URL (and the local URL when developing) as a redirect. Deploy the app and use the same site URL on each device. A new hotel starts with vacant rooms and no guest, booking, payment, or food-order records; its data is not copied from the public demo.
+
 ## Password Recovery
 
 The login page includes a password reset flow. In Supabase, add the app's reset route to **Authentication → URL Configuration → Redirect URLs** for each environment, such as `http://localhost:3000/reset-password` for local development and `https://your-domain/reset-password` for production. Recovery emails must also be enabled and deliverable in the project's email settings.
