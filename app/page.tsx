@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
@@ -226,6 +227,7 @@ export default function Home() {
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
             <Link className="transition hover:text-blue-700" href="/shop">Online Shop</Link>
             <Link className="transition hover:text-blue-700" href="/resort-demo">Resort Demo</Link>
+            <Link className="transition hover:text-blue-700" href="/travel-demo">Travel Demo</Link>
           </nav>
           <a
             href={whatsappUrl}
@@ -413,13 +415,20 @@ export default function Home() {
             <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Quick links</h2>
             <nav aria-label="Service quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               {services.map((service) => (
-                <a
-                  key={service.id}
-                  href={`#${service.id}`}
-                  className="text-slate-400 transition hover:text-white"
-                >
-                  {service.title}
-                </a>
+                <Fragment key={service.id}>
+                  <a
+                    href={`#${service.id}`}
+                    className="text-slate-400 transition hover:text-white"
+                  >
+                    {service.title}
+                  </a>
+                  {service.id === "travel" && (
+                    <>
+                      <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
+                      <Link href="/travel-demo" className="text-slate-400 transition hover:text-white">Travel Demo</Link>
+                    </>
+                  )}
+                </Fragment>
               ))}
               <Link href="/services" className="text-slate-400 transition hover:text-white">e-Mitra Portals</Link>
             </nav>

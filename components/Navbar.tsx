@@ -90,6 +90,9 @@ export default function Navbar() {
             <Link href="/resort-demo" className="text-sm font-semibold text-gray-700 hover:text-blue-600 transition">
               Resort Demo
             </Link>
+            <Link href="/travel-demo" className="text-sm font-semibold text-gray-700 hover:text-blue-600 transition">
+              Travel Demo
+            </Link>
             <div className="relative" ref={categoryMenuRef}>
               <button
                 type="button"
@@ -171,6 +174,7 @@ export default function Navbar() {
         <div className="md:hidden bg-white border-t border-gray-100 px-4 pt-2 pb-4 space-y-3">
           <Link href="/" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Home</Link>
           <Link href="/resort-demo" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Resort Demo</Link>
+          <Link href="/travel-demo" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Travel Demo</Link>
           <Link href="/category/wall-posters" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Wall Posters</Link>
           <Link href="/category/services" onClick={() => setIsOpen(false)} className="block text-gray-700 font-medium py-1">Digital Services</Link>
           <Link href="/login" onClick={() => setIsOpen(false)} className="block text-blue-600 font-semibold py-1">B2B Portal Login</Link>
