@@ -411,6 +411,10 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const lang = language
   const t = (english: string, hindi: string) => lang === 'hi' ? hindi : english
+  const bookingCategories = Array.from(new Set(hotelData.rooms.map((room) => room.category)))
+  const bookingCategory = bookingCategories.includes(bookingForm.category)
+    ? bookingForm.category
+    : bookingCategories[0] ?? ''
 
   const showToast = useCallback((message: string) => {
     const id = createId()
@@ -469,13 +473,16 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         const paymentRows = payments.data ?? []
         const reminderRows = reminders.data ?? []
         async function seedTableIfEmpty(table: HotelTable, empty: boolean, rows: object[]) {
-          if (!empty) return
+          if (!empty || rows.length === 0) return
           const { error } = await client.from(table).upsert(rows)
           if (error) throw new Error(`Unable to seed ${table}: ${error.message}`)
         }
-        await seedTableIfEmpty(TABLES.properties, !propertyRows.length, [seed.property])
-        await seedTableIfEmpty(TABLES.rooms, !roomRows.length, seed.rooms)
-        if (!isPrivateWorkspace) {
+        if (isPrivateWorkspace) {
+          if (!propertyRows.length) throw new Error('Your private hotel property could not be found.')
+          if (!roomRows.length) throw new Error('Your hotel setup has no rooms. Complete setup before opening management.')
+        } else {
+          await seedTableIfEmpty(TABLES.properties, !propertyRows.length, [seed.property])
+          await seedTableIfEmpty(TABLES.rooms, !roomRows.length, seed.rooms)
           await seedTableIfEmpty(TABLES.reservations, !reservationRows.length, seed.reservations)
           await seedTableIfEmpty(TABLES.menuItems, !menuRows.length, seed.menuItems)
           await seedTableIfEmpty(TABLES.orders, !orderRows.length, seed.orders)
@@ -599,7 +606,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           showToast(`Sign-out failed: ${error.message}`)
           return
         }
-        router.replace('/login?next=%2Fresort-management')
+        router.replace('/resort-login')
       } catch (error) {
         showToast(error instanceof Error ? `Sign-out failed: ${error.message}` : 'Sign-out failed.')
       }
@@ -1066,9 +1073,9 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       showToast('Enter guest name and phone to continue.')
       return
     }
-    const room = hotelData.rooms.find((item) => item.category === bookingForm.category && item.status === 'vacant' && item.housekeeping_status === 'clean')
+    const room = hotelData.rooms.find((item) => item.category === bookingCategory && item.status === 'vacant' && item.housekeeping_status === 'clean')
     if (!room) {
-      showToast(`No clean ${bookingForm.category} room is available for those dates.`)
+      showToast(`No clean ${bookingCategory} room is available for those dates.`)
       return
     }
     const nights = bookingNights(bookingForm.checkIn, bookingForm.checkOut)
@@ -1377,7 +1384,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           <form className={styles.bookingWidget} onSubmit={bookDirectly}>
             <div className={styles.bookingWidgetTop}><span className={styles.hotelMarkSmall}><Hotel size={17} /></span><div><b>Book your stay</b><small>{DEMO_PROPERTY_NAME} · Jaipur</small></div><span className={styles.secureTag}><ShieldCheck size={13} /> Secure</span></div>
             <div className={styles.dateFields}><label className={styles.field}>Check-in<input type="date" min={localDate()} value={bookingForm.checkIn} onChange={(event) => setBookingForm((current) => ({ ...current, checkIn: event.target.value }))} /></label><label className={styles.field}>Check-out<input type="date" min={bookingForm.checkIn} value={bookingForm.checkOut} onChange={(event) => setBookingForm((current) => ({ ...current, checkOut: event.target.value }))} /></label></div>
-            <label className={styles.field}>Room category<select value={bookingForm.category} onChange={(event) => setBookingForm((current) => ({ ...current, category: event.target.value as RoomCategory }))}><option>Standard</option><option>Deluxe</option><option>Luxury Suite</option></select></label>
+            <label className={styles.field}>Room category<select value={bookingCategory} onChange={(event) => setBookingForm((current) => ({ ...current, category: event.target.value }))}>{bookingCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
             <div className={styles.dateFields}><label className={styles.field}>Guest name<input required value={bookingForm.name} onChange={(event) => setBookingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Full name" /></label><label className={styles.field}>Phone<input required value={bookingForm.phone} onChange={(event) => setBookingForm((current) => ({ ...current, phone: event.target.value }))} placeholder="+91" /></label></div>
             <label className={styles.guestCount}><Users size={16} /> Guests <select value={bookingForm.guests} onChange={(event) => setBookingForm((current) => ({ ...current, guests: Number(event.target.value) }))}><option value={1}>1 guest</option><option value={2}>2 guests</option><option value={3}>3 guests</option><option value={4}>4 guests</option></select></label>
             <button type="submit" className={styles.bookingButton}>Check availability <ArrowUpRight size={16} /></button>

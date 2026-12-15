@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Hotel } from 'lucide-react'
 import HotelDemo from '@/components/hotel-demo/HotelDemo'
-import { DEMO_PROPERTY_ID, TABLES } from '@/components/hotel-demo/data'
+import HotelWorkspaceSetup from './HotelWorkspaceSetup'
+import { DEMO_PROPERTY_ID } from '@/components/hotel-demo/data'
 import { createClient } from '@/utils/supabase/client'
 
 type AuthState =
@@ -17,9 +18,10 @@ type WorkspaceState =
   | { status: 'loading' }
   | { status: 'error'; userId: string; message: string }
   | { status: 'onboarding'; userId: string }
+  | { status: 'setup'; userId: string; propertyId: string; name: string; city: string }
   | { status: 'ready'; userId: string; propertyId: string }
 
-const resortLoginUrl = '/login?next=%2Fresort-management'
+const resortLoginUrl = '/resort-login'
 
 export default function ResortManagementGate() {
   const router = useRouter()
@@ -86,13 +88,13 @@ export default function ResortManagementGate() {
 
     void Promise.resolve(
       supabase
-        .from(TABLES.properties)
-        .select('id')
-        .neq('id', DEMO_PROPERTY_ID)
-        .limit(1)
+        .from('hotel_property_members')
+        .select('property_id')
+        .eq('user_id', signedInUserId)
+        .eq('role', 'owner')
         .maybeSingle(),
     )
-      .then(({ data, error }) => {
+    .then(async ({ data, error }) => {
         if (!active) return
         if (error) {
           setWorkspace({
@@ -100,8 +102,37 @@ export default function ResortManagementGate() {
             userId: signedInUserId,
             message: `Unable to load your hotel workspace: ${error.message}`,
           })
-        } else if (data?.id) {
-          setWorkspace({ status: 'ready', userId: signedInUserId, propertyId: data.id })
+        } else if (data?.property_id && data.property_id !== DEMO_PROPERTY_ID) {
+          const { data: property, error: propertyError } = await supabase
+            .from('hotel_properties')
+            .select('id, name, city, workspace_setup_complete')
+            .eq('id', data.property_id)
+            .maybeSingle()
+
+          if (!active) return
+          if (propertyError) {
+            setWorkspace({
+              status: 'error',
+              userId: signedInUserId,
+              message: `Unable to load your hotel details: ${propertyError.message}`,
+            })
+          } else if (!property) {
+            setWorkspace({
+              status: 'error',
+              userId: signedInUserId,
+              message: 'Your owner account has no matching hotel property. Please contact support.',
+            })
+          } else if (property.workspace_setup_complete) {
+            setWorkspace({ status: 'ready', userId: signedInUserId, propertyId: property.id })
+          } else {
+            setWorkspace({
+              status: 'setup',
+              userId: signedInUserId,
+              propertyId: property.id,
+              name: property.name,
+              city: property.city,
+            })
+          }
         } else {
           setWorkspace({ status: 'onboarding', userId: signedInUserId })
         }
@@ -140,7 +171,7 @@ export default function ResortManagementGate() {
       if (typeof data !== 'string') {
         throw new Error('The database did not return a hotel property ID.')
       }
-      setWorkspace({ status: 'ready', userId: signedInUserId, propertyId: data })
+      setWorkspace({ status: 'setup', userId: signedInUserId, propertyId: data, name, city })
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Unable to create the hotel workspace.')
     } finally {
@@ -158,6 +189,23 @@ export default function ResortManagementGate() {
 
   if (workspace.status === 'ready' && workspace.userId === signedInUserId) {
     return <HotelDemo propertyId={workspace.propertyId} />
+  }
+
+  if (workspace.status === 'setup' && workspace.userId === signedInUserId) {
+    return (
+      <HotelWorkspaceSetup
+        propertyId={workspace.propertyId}
+        initialName={workspace.name}
+        initialCity={workspace.city}
+        onComplete={() => {
+          setWorkspace({
+            status: 'ready',
+            userId: workspace.userId,
+            propertyId: workspace.propertyId,
+          })
+        }}
+      />
+    )
   }
 
   if (workspace.status === 'onboarding' && workspace.userId === signedInUserId) {

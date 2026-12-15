@@ -46,7 +46,7 @@ export default function ResortSignupForm() {
       }
 
       setConfirmationMessage(
-        'Account created. Check your email to confirm it, then sign in to open your hotel workspace.',
+        'Your hotel account is set up. Confirm your email, then sign in to open your private management portal.',
       )
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Unable to create the hotel account.')
@@ -58,10 +58,10 @@ export default function ResortSignupForm() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-white">
       <section className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl sm:p-8">
-        <p className="text-sm font-semibold uppercase tracking-wide text-amber-300">Shree Shyam Resort</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Create your hotel workspace</h1>
+        <p className="text-sm font-semibold uppercase tracking-wide text-amber-300">Hotel Management Portal</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Create your hotel account</h1>
         <p className="mt-2 text-sm leading-6 text-slate-300">
-          Your hotel gets its own private records. You can sign in on multiple devices with this account.
+          Your private hotel workspace is created with this owner account. Use the same email and password to manage it on your devices.
         </p>
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
@@ -119,13 +119,13 @@ export default function ResortSignupForm() {
             disabled={isSubmitting}
             className="w-full rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-amber-300 disabled:cursor-wait disabled:opacity-60"
           >
-            {isSubmitting ? 'Creating workspace…' : 'Create private workspace'}
+            {isSubmitting ? 'Creating workspace…' : 'Create hotel account'}
           </button>
         </form>
 
         <p className="mt-5 text-center text-sm text-slate-300">
           Already have an account?{' '}
-          <a className="font-semibold text-amber-300 underline" href="/login?next=%2Fresort-management">
+          <a className="font-semibold text-amber-300 underline" href="/resort-login">
             Sign in
           </a>
         </p>

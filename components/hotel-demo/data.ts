@@ -3,7 +3,7 @@ export const DEMO_PROPERTY_NAME = 'Shree Shyam Heritage & Suites'
 
 export type RoomStatus = 'vacant' | 'occupied' | 'reserved' | 'dirty' | 'payment_pending'
 export type HousekeepingStatus = 'clean' | 'dirty'
-export type RoomCategory = 'Standard' | 'Deluxe' | 'Luxury Suite'
+export type RoomCategory = string
 export type PaymentMode = 'Cash' | 'UPI' | 'Card'
 export type OrderStatus = 'New' | 'Preparing' | 'Delivered'
 export type ReservationStatus = 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled'
@@ -300,18 +300,7 @@ export function createOwnerSeedData(ownerId: string): HotelDemoData {
       city: '',
       gstin: '',
     },
-    rooms: demo.rooms.map((room) => ({
-      ...room,
-      id: createId(),
-      property_id: ownerId,
-      status: 'vacant' as const,
-      housekeeping_status: 'clean' as const,
-      current_guest_name: null,
-      current_guest_phone: null,
-      check_in_date: null,
-      check_out_date: null,
-      pending_amount: 0,
-    })),
+    rooms: [],
     reservations: [],
     menuItems: [],
     orders: [],

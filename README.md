@@ -33,9 +33,11 @@ If the demo account credentials are missing or invalid, or the database migratio
 
 ## Private Resort Management
 
-Hotel owners can create accounts at `/resort-signup`; each account gets a separate property and private records. Owners sign in at `/login?next=/resort-management`. Property memberships and row-level security keep each tenant's records isolated, while the public `/hotel-demo` remains a separate sample workspace.
+Hotel owners can create accounts at `/resort-signup`; each account gets a separate property and private records. Owners sign in at `/resort-login`. Visiting `/resort-management` without a session opens the hotel sign-in page, and a successful sign-in loads the property linked to that owner's membership. Property memberships and row-level security keep tenant records isolated, while the public `/hotel-demo` remains a separate sample workspace.
 
-Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sql`, `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`, then `supabase/migrations/20261211190000_multi_tenant_hotel_workspaces.sql`. In Supabase Auth URL Configuration, allow the deployed `/resort-management` URL (and the local URL when developing) as a redirect. Deploy the app and use the same site URL on each device. A new hotel starts with vacant rooms and no guest, booking, payment, or food-order records; its data is not copied from the public demo.
+Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sql`, `supabase/migrations/20261211133000_add_private_hotel_owner_access.sql`, `supabase/migrations/20261211190000_multi_tenant_hotel_workspaces.sql`, then `supabase/migrations/20261215150000_add_hotel_workspace_setup.sql`. In Supabase Auth URL Configuration, allow the deployed `/resort-management` and `/reset-password` URLs (and their local equivalents when developing) as redirects. After signup, owners confirm their email if email confirmation is enabled, then sign in at `/resort-login`.
+
+On first sign-in, owners complete a private hotel setup form with property details, operating times, and their actual room inventory. The setup saves the profile and room rows together and does not copy the public demo's sample inventory. The current invoice is explicitly a preview, not a tax document, so do not use it as an official GST invoice.
 
 ## Password Recovery
 
