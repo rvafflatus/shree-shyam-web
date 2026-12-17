@@ -223,12 +223,8 @@ export default function Home() {
             </span>
           </a>
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
-            <a className="transition hover:text-blue-700" href="#services">Our Services</a>
+            <Link className="transition hover:text-blue-700" href="/">Home</Link>
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
-            <Link className="transition hover:text-blue-700" href="/shop">Online Shop</Link>
-            <Link className="transition hover:text-blue-700" href="/resort-demo">Resort Demo</Link>
-            <Link className="transition hover:text-blue-700" href="/travel-demo">Travel Demo</Link>
-            <Link className="transition hover:text-blue-700" href="/shree-shyam-goshala">Goshala</Link>
           </nav>
           <a
             href={whatsappUrl}
@@ -429,16 +425,14 @@ export default function Home() {
                       {service.title}
                     </a>
                   )}
-                  {service.id === "travel" && (
-                    <>
-                      <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
-                      <Link href="/travel-demo" className="text-slate-400 transition hover:text-white">Travel Demo</Link>
-                      <Link href="/shree-shyam-goshala" className="text-slate-400 transition hover:text-white">Shree Shyam Goshala</Link>
-                    </>
-                  )}
                 </Fragment>
               ))}
               <Link href="/services" className="text-slate-400 transition hover:text-white">e-Mitra Portals</Link>
+              <Link href="/hotel-demo" className="text-slate-400 transition hover:text-white">Hotel Management Demo</Link>
+              <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
+              <Link href="/travel-demo" className="text-slate-400 transition hover:text-white">Travel Demo</Link>
+              <Link href="/shree-shyam-goshala" className="text-slate-400 transition hover:text-white">Shree Shyam Goshala</Link>
+              <Link href="/goshala?demo=1" className="text-slate-400 transition hover:text-white">Goshala Management Demo</Link>
             </nav>
           </div>
         </div>
