@@ -83,7 +83,7 @@ export default function ShreeShyamGoshalaPage() {
             <a href="#gau-family" className="transition hover:text-[#286442]">Meet the Gau family</a>
             <a href="#seva" className="transition hover:text-[#286442]">Gau Seva</a>
           </nav>
-          <Link href="/goshala/login" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-[#d6dfd3] bg-white px-3 py-2 text-[11px] font-bold text-[#315d42] transition hover:border-[#9db6a0] hover:bg-[#f3f7f0] sm:px-4 sm:text-xs">
+          <Link href="/goshala?demo=1" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-[#d6dfd3] bg-white px-3 py-2 text-[11px] font-bold text-[#315d42] transition hover:border-[#9db6a0] hover:bg-[#f3f7f0] sm:px-4 sm:text-xs">
             <PawPrint size={15} /><span className="hidden sm:inline">Management demo</span><span className="sm:hidden">Demo</span>
           </Link>
         </div>
@@ -118,7 +118,7 @@ export default function ShreeShyamGoshalaPage() {
               <a href="#our-story" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#f2d794] px-5 py-3 text-sm font-bold text-[#293b2b] shadow-lg shadow-black/15 transition hover:bg-[#f8e6b8]">
                 Step inside our story <ArrowRight size={17} />
               </a>
-              <Link href="/goshala/login" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20">
+              <Link href="/goshala?demo=1" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20">
                 Explore the seva demo <PawPrint size={16} />
               </Link>
             </div>
@@ -218,7 +218,7 @@ export default function ShreeShyamGoshalaPage() {
               From a bundle of Bhusa to a gentle moment in the shade, every thoughtful gesture belongs in the story of Gau Seva.
             </p>
           </div>
-          <Link href="/goshala/login" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2d794] px-5 py-3 text-sm font-bold text-[#293b2b] transition hover:bg-[#f8e6b8]">
+          <Link href="/goshala?demo=1" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f2d794] px-5 py-3 text-sm font-bold text-[#293b2b] transition hover:bg-[#f8e6b8]">
             Visit the Goshala demo <ArrowRight size={16} />
           </Link>
         </div>
@@ -229,7 +229,7 @@ export default function ShreeShyamGoshalaPage() {
           <span className="inline-flex items-center gap-2"><PawPrint size={15} className="text-[#a18049]" /> Shree Shyam Goshala · A story of Gau Seva</span>
           <div className="flex flex-wrap gap-5">
             <Link href="/" className="transition hover:text-[#315d42]">Shree Shyam home</Link>
-            <Link href="/goshala/login" className="transition hover:text-[#315d42]">Goshala management demo</Link>
+            <Link href="/goshala?demo=1" className="transition hover:text-[#315d42]">Goshala management demo</Link>
           </div>
         </div>
       </footer>

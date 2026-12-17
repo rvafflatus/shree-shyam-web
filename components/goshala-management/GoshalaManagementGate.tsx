@@ -59,6 +59,19 @@ export default function GoshalaManagementGate() {
     }
 
     void Promise.resolve().then(async () => {
+      if (new URLSearchParams(window.location.search).get('demo') === '1') {
+        sessionStorage.setItem(DEMO_SESSION_KEY, 'true')
+        setWorkspace({
+          status: 'ready',
+          tenantId: DEMO_GOSHALA_ID,
+          name: DEMO_GOSHALA_NAME,
+          cityState: 'Jaipur, Rajasthan',
+          demo: true,
+        })
+        router.replace('/goshala')
+        return
+      }
+
       if (sessionStorage.getItem(DEMO_SESSION_KEY) === 'true') {
         setWorkspace({
           status: 'ready',
