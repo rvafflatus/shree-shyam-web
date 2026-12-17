@@ -228,6 +228,7 @@ export default function Home() {
             <Link className="transition hover:text-blue-700" href="/shop">Online Shop</Link>
             <Link className="transition hover:text-blue-700" href="/resort-demo">Resort Demo</Link>
             <Link className="transition hover:text-blue-700" href="/travel-demo">Travel Demo</Link>
+            <Link className="transition hover:text-blue-700" href="/shree-shyam-goshala">Goshala</Link>
           </nav>
           <a
             href={whatsappUrl}
@@ -432,6 +433,7 @@ export default function Home() {
                     <>
                       <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
                       <Link href="/travel-demo" className="text-slate-400 transition hover:text-white">Travel Demo</Link>
+                      <Link href="/shree-shyam-goshala" className="text-slate-400 transition hover:text-white">Shree Shyam Goshala</Link>
                     </>
                   )}
                 </Fragment>

@@ -39,6 +39,12 @@ Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sq
 
 On first sign-in, owners complete a private hotel setup form with property details, operating times, and their actual room inventory. The setup saves the profile and room rows together and does not copy the public demo's sample inventory. The current invoice is explicitly a preview, not a tax document, so do not use it as an official GST invoice.
 
+## Goshala Management
+
+The public Goshala information page is at `/shree-shyam-goshala`; its demo software link opens `/goshala/login`. Registration at `/goshala/register` creates a private owner workspace; the protected `/goshala` dashboard resolves the signed-in owner's membership and tenant. Apply `supabase/migrations/20261217120000_create_goshala_management.sql` to enable Goshala accounts, tenant-scoped cattle, inventory, staff, attendance, donations and expenses with row-level security. Add `/goshala` and `/reset-password` (and local equivalents) to Supabase Auth's allowed redirect URLs.
+
+The login screen includes a presentation-only demo account: `demo@goshala.in` / `GoshalaDemo@2026`. It opens isolated sample data stored only in the current browser session; demo changes are not persisted. Real owner accounts use Supabase email/password authentication and the Goshala database policies. The 80G receipt is a preview only, not a statutory tax certificate; verify trust registration and required disclosures before issuing real receipts.
+
 ## Password Recovery
 
 The login page includes a password reset flow. In Supabase, add the app's reset route to **Authentication → URL Configuration → Redirect URLs** for each environment, such as `http://localhost:3000/reset-password` for local development and `https://your-domain/reset-password` for production. Recovery emails must also be enabled and deliverable in the project's email settings.
