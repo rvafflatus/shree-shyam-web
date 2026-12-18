@@ -107,6 +107,21 @@ function getRoomStatusLabel(status: HotelRoom['status'], language: Language) {
   return labels[status][language === 'hi' ? 0 : 1]
 }
 
+function getErrorDescription(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message
+  if (typeof error !== 'object' || error === null || !('message' in error) || typeof error.message !== 'string') {
+    return fallback
+  }
+
+  const context = [
+    'code' in error && typeof error.code === 'string' ? `Code: ${error.code}` : '',
+    'details' in error && typeof error.details === 'string' ? error.details : '',
+    'hint' in error && typeof error.hint === 'string' ? `Hint: ${error.hint}` : '',
+  ].filter(Boolean)
+
+  return [error.message, ...context].join(' · ')
+}
+
 function generateChime() {
   try {
     const AudioContextConstructor = window.AudioContext
@@ -585,10 +600,10 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       setConnectionNote('')
     } catch (error) {
       setConnection('local')
-      const message = error instanceof Error ? error.message : 'Could not save this demo update to Supabase.'
+      const message = getErrorDescription(error, 'Could not save this update to Supabase.')
       setConnectionNote(message)
       if (isPrivateWorkspace) {
-        setLoadError(`Cloud save failed: ${message}. This change was not saved; reload to restore the last saved records.`)
+        setLoadError(`Cloud save failed for ${table}: ${message}. This change was not saved; reload to restore the last saved records.`)
         showToast('Cloud save failed. This change was not saved.')
       } else {
         showToast('Update saved in this browser; Supabase sync needs attention.')
