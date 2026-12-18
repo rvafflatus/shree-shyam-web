@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import Navbar from '@/components/Navbar'
+import SiteFooter from '@/components/SiteFooter'
 
 type HoodieListing = {
   id: string
@@ -203,10 +204,7 @@ export default function CustomizedHoodieMarketplace() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-gray-200 bg-white py-8 text-center text-sm text-gray-500">
-        <p className="font-semibold text-gray-800">ShreeShyams.in — Customized Hoodies</p>
-        <p className="mt-1">Sample designs for made-to-order personalization.</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

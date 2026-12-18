@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { PawPrint } from 'lucide-react'
 import GoshalaManagement from './GoshalaManagement'
@@ -155,7 +156,11 @@ function GateMessage({ title, message }: { title: string; message: string }) {
       <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800"><PawPrint size={24} /></span>
       <h1 className="mt-5 text-xl font-semibold">{title}</h1>
       <p role="alert" className="mt-2 break-words text-sm text-red-700">{message}</p>
-      <a className="mt-5 inline-block text-sm font-semibold text-emerald-800 underline" href={loginUrl}>Return to sign in</a>
+      <nav aria-label="Workspace recovery navigation" className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm font-semibold">
+        <a className="text-emerald-800 underline" href={loginUrl}>Return to sign in</a>
+        <Link className="text-emerald-800 underline" href="/">Shree Shyam home</Link>
+        <a className="text-emerald-800 underline" href="/shree-shyam-goshala">Goshala story</a>
+      </nav>
     </section>
   </main>
 }

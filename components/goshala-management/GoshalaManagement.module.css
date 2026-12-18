@@ -242,6 +242,9 @@
 .ledgerDisclaimer { margin: 12px 0; color: #a0a9a2; font-size: 8px; line-height: 1.6; }
 
 .appFooter { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 25px; padding-top: 13px; border-top: 1px solid #e7e9e3; color: #a0a9a2; font-size: 8px; }
+.appFooter nav { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.appFooter nav a { color: #718b79; transition: color .2s; }
+.appFooter nav a:hover { color: #315d42; }
 .appFooter span:last-child { color: #718b79; }
 
 .overlay { position: fixed; z-index: 50; inset: 0; display: grid; overflow-y: auto; place-items: center; padding: 20px; background: rgba(20,37,29,.46); backdrop-filter: blur(4px); }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
 import Link from 'next/link'
+import SiteFooter from '@/components/SiteFooter'
 
 export const metadata: Metadata = {
   title: 'Customized Products | ShreeShyams.in',
@@ -125,10 +126,7 @@ export default function CustomizedProductsPage() {
           </div>
         </section>
       </main>
-      <footer className="border-t border-gray-200 bg-white py-8 text-center text-sm text-gray-500">
-        <p className="font-semibold text-gray-800">ShreeShyams.in — Customized Products</p>
-        <p className="mt-1">Personalized ideas, made with care.</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

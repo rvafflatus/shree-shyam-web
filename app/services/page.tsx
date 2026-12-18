@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Navbar from "@/components/Navbar";
+import SiteFooter from "@/components/SiteFooter";
 import ServicesDirectory from "@/components/ServicesDirectory";
 
 export const metadata: Metadata = {
@@ -7,5 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default function ServicesPage() {
-  return <ServicesDirectory />;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <ServicesDirectory />
+      <SiteFooter />
+    </div>
+  );
 }

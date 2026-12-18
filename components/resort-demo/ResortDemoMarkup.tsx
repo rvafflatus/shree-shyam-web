@@ -1,6 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- The lightbox updates its preview image imperatively. */
 import Image from "next/image";
-import Link from "next/link";
 
 export default function ResortDemoMarkup() {
   return (
@@ -50,9 +49,6 @@ export default function ResortDemoMarkup() {
           <a href={"#location"}>
             {"Location"}
           </a>
-          <Link href="/hotel-demo">
-            {"Admin"}
-          </Link>
           <button className={"gold-button nav-book"} type={"button"} data-open-modal={"availability-modal"}>
             {"Book Now "}
             <i className={"fa-solid fa-arrow-right"} aria-hidden={"true"}></i>
@@ -704,6 +700,21 @@ export default function ResortDemoMarkup() {
               </a>
               <a href={"#location"}>
                 {"Find us"}
+              </a>
+              <a href={"/"}>
+                {"Shree Shyam home"}
+              </a>
+              <a href={"/hotel-demo"}>
+                {"Hotel Management Demo"}
+              </a>
+              <a href={"/travel-demo"}>
+                {"Travel Website Demo"}
+              </a>
+              <a href={"/shree-shyam-goshala"}>
+                {"Shree Shyam Goshala"}
+              </a>
+              <a href={"/goshala?demo=1"}>
+                {"Goshala Management Demo"}
               </a>
             </nav>
           </div>

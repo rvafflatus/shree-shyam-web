@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
 import PhoneMarketplace from '@/components/PhoneMarketplace'
+import SiteFooter from '@/components/SiteFooter'
 
 export const metadata: Metadata = {
   title: 'Phones | ShreeShyams.in',
@@ -14,10 +15,7 @@ export default function PhonesPage() {
       <main className="flex-grow">
         <PhoneMarketplace />
       </main>
-      <footer className="mt-12 border-t border-gray-200 bg-white py-8 text-center text-sm text-gray-500">
-        <p className="font-semibold text-gray-800">ShreeShyams.in — Phones</p>
-        <p className="mt-1">Buy and sell phones with trusted local support.</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

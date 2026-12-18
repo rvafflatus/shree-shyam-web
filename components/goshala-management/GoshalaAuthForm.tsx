@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { PawPrint, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
@@ -160,6 +161,11 @@ export default function GoshalaAuthForm({ mode }: GoshalaAuthFormProps) {
           <a className="font-semibold text-amber-300 underline" href={registering ? '/goshala/login' : '/goshala/register'}>
             {registering ? 'Sign in' : 'Register a Goshala'}
           </a>
+        </p>
+        <p className="mt-4 text-center text-xs text-slate-400">
+          <Link className="underline hover:text-white" href="/">Shree Shyam home</Link>
+          {' · '}
+          <a className="underline hover:text-white" href="/shree-shyam-goshala">Goshala story</a>
         </p>
       </section>
     </main>

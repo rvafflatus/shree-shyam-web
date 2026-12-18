@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
@@ -722,6 +723,11 @@ export default function TravelDemo() {
             <a href="#destinations">Famous destinations</a>
             <a href="#gallery">Travel gallery</a>
             <a href="#contact">Contact &amp; enquiries</a>
+            <Link href="/">Shree Shyam home</Link>
+            <a href="/hotel-demo">Hotel Management Demo</a>
+            <a href="/resort-demo">Resort Website Demo</a>
+            <a href="/shree-shyam-goshala">Shree Shyam Goshala</a>
+            <a href="/goshala?demo=1">Goshala Management Demo</a>
           </div>
           <div className="footer-contact">
             <h2>Come say hello</h2>

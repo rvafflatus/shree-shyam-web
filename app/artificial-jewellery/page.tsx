@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Navbar from '@/components/Navbar'
 import ArtificialJewelleryMarketplace from '@/components/ArtificialJewelleryMarketplace'
+import SiteFooter from '@/components/SiteFooter'
 
 export const metadata: Metadata = {
   title: 'Artificial Jewellery | ShreeShyams.in',
@@ -14,10 +15,7 @@ export default function ArtificialJewelleryPage() {
       <main className="flex-grow">
         <ArtificialJewelleryMarketplace />
       </main>
-      <footer className="mt-12 border-t border-gray-200 bg-white py-8 text-center text-sm text-gray-500">
-        <p className="font-semibold text-gray-800">ShreeShyams.in — Artificial Jewellery</p>
-        <p className="mt-1">Discover occasion wear and everyday favourites from local sellers.</p>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

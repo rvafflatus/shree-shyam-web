@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import Link from 'next/link'
 import {
   Activity,
   ArrowDownToLine,
@@ -367,7 +368,17 @@ export default function GoshalaManagement({
             />
           )}
 
-          <footer className={styles.appFooter}><span>© {new Date().getFullYear()} Shree Shyam · Goshala Management</span><span>गौ सेवा · पारदर्शी प्रबंधन</span></footer>
+          <footer className={styles.appFooter}>
+            <span>© {new Date().getFullYear()} Shree Shyam · Goshala Management</span>
+            <nav aria-label="More Shree Shyam pages">
+              <Link href="/">Home</Link>
+              <a href="/shree-shyam-goshala">Goshala story</a>
+              <a href="/hotel-demo">Hotel Management Demo</a>
+              <a href="/resort-demo">Resort Demo</a>
+              <a href="/travel-demo">Travel Demo</a>
+            </nav>
+            <span>गौ सेवा · पारदर्शी प्रबंधन</span>
+          </footer>
         </section>
       </div>
 

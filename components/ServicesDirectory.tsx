@@ -117,7 +117,7 @@ export default function ServicesDirectory() {
   const totalResults = filteredForms.length + filteredServices.length;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900 sm:px-6 sm:py-16">
+    <main className="flex-grow bg-slate-50 px-4 py-12 text-slate-900 sm:px-6 sm:py-16">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 text-center sm:mb-10">
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-sm">

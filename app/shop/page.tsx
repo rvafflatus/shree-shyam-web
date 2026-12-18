@@ -2,6 +2,7 @@
 import Navbar from '@/components/Navbar'
 import HeroSlider from '@/components/HeroSlider'
 import Link from 'next/link'
+import SiteFooter from '@/components/SiteFooter'
 
 // Mock top products (ready to be swapped with Google Sheets data later)
 const topProducts = [
@@ -11,37 +12,30 @@ const topProducts = [
   { id: 4, title: "Jan Aadhaar & Document Assist Card", price: "₹99", originalPrice: "₹199", image: "/placeholder-service.jpg", category: "Digital Services" },
 ]
 
-// Updated categories matching your exact business requirements
 const categories = [
   {
-    name: "Mobile Phones & Accessories",
-    count: "Latest Models & Cases",
+    name: "Phones",
+    count: "Browse the phone marketplace",
     icon: "📱",
-    link: "/category/mobile-accessories"
-  },
-  {
-    name: "Inverter & Battery",
-    count: "Power Backup Solutions",
-    icon: "🔋",
-    link: "/category/inverter-battery"
-  },
-  {
-    name: "Home Appliances",
-    count: "Smart & Daily Essentials",
-    icon: "🏡",
-    link: "/category/home-appliances"
-  },
-  {
-    name: "Motors & Submersible Pumps",
-    count: "Agricultural & Domestic",
-    icon: "⚙️",
-    link: "/category/motors-pumps"
+    link: "/phones"
   },
   {
     name: "Artificial Jewellery",
     count: "Everyday & Occasion Wear",
     icon: "💎",
     link: "/artificial-jewellery"
+  },
+  {
+    name: "Customized Products",
+    count: "Personalized gifts and prints",
+    icon: "🎁",
+    link: "/customized-products"
+  },
+  {
+    name: "e-Mitra Services",
+    count: "Forms and citizen service portals",
+    icon: "🧾",
+    link: "/services"
   },
 ]
 
@@ -112,29 +106,7 @@ export default function Home() {
 
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-16 py-10">
-        <div className="max-w-7xl mx-auto px-4 text-center text-sm text-gray-500 space-y-2">
-          <p className="font-semibold text-gray-800">ShreeShyams.in — Powered by Shri Shyam E-Mitra & Digital Services</p>
-          <p>Secure B2B Transactions, Fast Shipping Across India, and Trusted Customer Support.</p>
-          <p>
-            <Link href="/services" className="font-medium text-blue-600 transition hover:text-blue-800">
-              Quick Services &amp; Document Portals
-            </Link>
-          </p>
-          <p>
-            <Link href="/admin/accounting" className="font-medium text-blue-600 transition hover:text-blue-800">
-              Accounting Dashboard
-            </Link>
-          </p>
-          <p>
-            <Link href="/hotel-demo" className="font-medium text-blue-600 transition hover:text-blue-800">
-              Hotel Management Demo
-            </Link>
-          </p>
-          <p className="text-xs text-gray-400 pt-4">© 2026 ShreeShyams.in. All rights reserved.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

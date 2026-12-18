@@ -78,14 +78,14 @@ export default function ShreeShyamGoshalaPage() {
               <small className="block text-[9px] font-bold uppercase tracking-[.15em] text-[#718371] sm:text-[10px]">Goshala · गौ सेवा</small>
             </span>
           </Link>
-          <nav aria-label="Goshala page navigation" className="hidden items-center gap-7 text-sm font-medium text-[#5d6d61] md:flex">
-            <a href="#our-story" className="transition hover:text-[#286442]">Our story</a>
-            <a href="#gau-family" className="transition hover:text-[#286442]">Meet the Gau family</a>
-            <a href="#seva" className="transition hover:text-[#286442]">Gau Seva</a>
+          <nav aria-label="Main navigation" className="hidden items-center gap-7 text-sm font-medium text-[#5d6d61] md:flex">
+            <Link href="/" className="transition hover:text-[#286442]">Home</Link>
+            <Link href="/#about" className="transition hover:text-[#286442]">About Us</Link>
           </nav>
-          <Link href="/goshala?demo=1" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-[#d6dfd3] bg-white px-3 py-2 text-[11px] font-bold text-[#315d42] transition hover:border-[#9db6a0] hover:bg-[#f3f7f0] sm:px-4 sm:text-xs">
-            <PawPrint size={15} /><span className="hidden sm:inline">Management demo</span><span className="sm:hidden">Demo</span>
-          </Link>
+          <nav aria-label="Mobile main navigation" className="flex items-center gap-4 text-xs font-bold text-[#315d42] md:hidden">
+            <Link href="/" className="transition hover:text-[#286442]">Home</Link>
+            <Link href="/#about" className="transition hover:text-[#286442]">About Us</Link>
+          </nav>
         </div>
       </header>
 
@@ -225,12 +225,15 @@ export default function ShreeShyamGoshalaPage() {
       </section>
 
       <footer className="border-t border-[#e9e7de] bg-[#fffefa] px-4 py-7 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-xs text-[#7b857a] sm:flex-row sm:items-center">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 text-xs text-[#7b857a] sm:flex-row sm:items-start">
           <span className="inline-flex items-center gap-2"><PawPrint size={15} className="text-[#a18049]" /> Shree Shyam Goshala · A story of Gau Seva</span>
-          <div className="flex flex-wrap gap-5">
+          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-3">
             <Link href="/" className="transition hover:text-[#315d42]">Shree Shyam home</Link>
             <Link href="/goshala?demo=1" className="transition hover:text-[#315d42]">Goshala management demo</Link>
-          </div>
+            <Link href="/hotel-demo" className="transition hover:text-[#315d42]">Hotel management demo</Link>
+            <Link href="/resort-demo" className="transition hover:text-[#315d42]">Resort website demo</Link>
+            <Link href="/travel-demo" className="transition hover:text-[#315d42]">Travel website demo</Link>
+          </nav>
         </div>
       </footer>
     </main>

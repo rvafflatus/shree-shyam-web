@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -1185,6 +1186,12 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           </div>
           {pinError && <p className={styles.pinError} role="alert">गलत PIN · फिर से कोशिश करें</p>}
           <p className={styles.pinHint}><LockKeyhole size={13} /> Demo PIN <strong>1111</strong> · this lock is for presentation only</p>
+          <nav aria-label="More Shree Shyam pages" className={styles.pinNavigation}>
+            <Link href="/">Shree Shyam home</Link>
+            <a href="/resort-demo">Resort demo</a>
+            <a href="/travel-demo">Travel demo</a>
+            <a href="/shree-shyam-goshala">Goshala</a>
+          </nav>
         </div>
       </main>
     )
@@ -1463,7 +1470,17 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
               {activeTab === 'reports' && renderReports()}
             </>
           )}
-          <footer className={styles.appFooter}><span>© {new Date().getFullYear()} Shree Shyam · {isPrivateWorkspace ? 'Private Resort Management' : 'Hotel PMS Demo'}</span><span>होटल का सॉफ्टवेयर आपकी अपनी भाषा में <Sparkles size={13} /></span></footer>
+          <footer className={styles.appFooter}>
+            <span>© {new Date().getFullYear()} Shree Shyam · {isPrivateWorkspace ? 'Private Resort Management' : 'Hotel PMS Demo'}</span>
+            <nav aria-label="More Shree Shyam pages">
+              <Link href="/">Home</Link>
+              <a href="/resort-demo">Resort Demo</a>
+              <a href="/travel-demo">Travel Demo</a>
+              <a href="/shree-shyam-goshala">Goshala</a>
+              <a href="/goshala?demo=1">Goshala Management Demo</a>
+            </nav>
+            <span>होटल का सॉफ्टवेयर आपकी अपनी भाषा में <Sparkles size={13} /></span>
+          </footer>
         </section>
       </div>
 

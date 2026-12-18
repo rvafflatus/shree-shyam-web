@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { isAccountingAdmin } from '@/utils/accounting/access';
@@ -316,6 +317,9 @@ export default function LoginPage() {
             </p>
           </>
         )}
+        <p className="mt-5 text-center text-xs text-slate-500">
+          <Link className="underline hover:text-slate-800" href="/">Back to Shree Shyam home</Link>
+        </p>
       </section>
     </main>
   );

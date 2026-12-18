@@ -7,13 +7,13 @@ import Link from 'next/link'
 const slides = [
   {
     id: 1,
-    title: "Best Prices on Electrical & Electronics",
-    subtitle: "Explore high-efficiency solar systems, smart robotics kits, and reliable electronic essentials at unbeatable rates.",
+    title: "Explore Phones, Jewellery & Custom Gifts",
+    subtitle: "Browse the products and categories currently available in the Shree Shyam online shop.",
     bg: "from-blue-700 via-indigo-800 to-amber-600",
-    badge: "⚡ Solar & Robotics Special",
-    cta: "Explore Electronics",
-    link: "/category/electronics",
-    graphic: "⚡🤖",
+    badge: "🛍️ Shop & Product Categories",
+    cta: "Visit Online Shop",
+    link: "/shop",
+    graphic: "🛍️",
   },
   {
     id: 2,
@@ -22,7 +22,7 @@ const slides = [
     bg: "from-slate-900 via-indigo-950 to-blue-900",
     badge: "💻 Tech & App Solutions",
     cta: "View Services",
-    link: "/category/software",
+    link: "/#services",
     graphic: "💻🚀",
   },
   {
@@ -32,7 +32,7 @@ const slides = [
     bg: "from-amber-700 via-orange-800 to-red-800",
     badge: "🏛️ Official Govt. & Kiosk Services",
     cta: "Visit Portal",
-    link: "/category/services",
+    link: "/services",
     graphic: "🛡️📋",
   },
   {
@@ -42,7 +42,7 @@ const slides = [
     bg: "from-emerald-700 via-teal-800 to-cyan-900",
     badge: "🎁 Welcome Offer",
     cta: "Get Coupon Code",
-    link: "/coupon-form", // Points to the form we will build later
+    link: "/coupon-form",
     graphic: "🎟️✨",
   },
 ]

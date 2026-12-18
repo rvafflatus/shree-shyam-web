@@ -155,12 +155,10 @@ export default function ResetPasswordPage() {
         )}
 
         {!isCheckingSession && (
-          <Link
-            href="/login"
-            className="mt-5 inline-block text-sm font-medium text-blue-700 hover:text-blue-800"
-          >
-            Back to sign in
-          </Link>
+          <nav aria-label="Account recovery navigation" className="mt-5 flex flex-wrap gap-4 text-sm font-medium">
+            <Link href="/login" className="text-blue-700 hover:text-blue-800">Back to sign in</Link>
+            <Link href="/" className="text-slate-600 hover:text-slate-900">Shree Shyam home</Link>
+          </nav>
         )}
       </section>
     </main>

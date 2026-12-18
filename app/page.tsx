@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Mail, Phone } from "lucide-react";
+import SiteFooter from "@/components/SiteFooter";
 import {
   Briefcase,
   Building2,
@@ -216,12 +216,12 @@ export default function Home() {
           </div>
         </div>
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <a href="#" className="flex shrink-0 items-center gap-3" aria-label="Shree Shyam home">
+          <Link href="/" className="flex shrink-0 items-center gap-3" aria-label="Shree Shyam home">
             <Image src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain" />
             <span className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
               Shree Shyam
             </span>
-          </a>
+          </Link>
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
             <Link className="transition hover:text-blue-700" href="/">Home</Link>
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
@@ -237,6 +237,10 @@ export default function Home() {
             <span className="sm:hidden">WhatsApp</span>
           </a>
         </div>
+        <nav aria-label="Mobile main navigation" className="mx-auto flex max-w-7xl justify-center gap-8 px-4 pb-3 text-sm font-medium text-slate-600 md:hidden">
+          <Link className="transition hover:text-blue-700" href="/">Home</Link>
+          <Link className="transition hover:text-blue-700" href="/#about">About Us</Link>
+        </nav>
       </header>
 
       <main>
@@ -397,49 +401,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-slate-950 px-4 py-12 text-white sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-[1fr_2fr]">
-          <div>
-            <a href="#" className="inline-flex items-center gap-3" aria-label="Shree Shyam home">
-              <Image src="/logo.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain" />
-              <span className="text-xl font-bold">Shree Shyam</span>
-            </a>
-            <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">
-              Your one-stop destination for business, digital, solar, property, and lifestyle services.
-            </p>
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">Quick links</h2>
-            <nav aria-label="Home page quick links" className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {services.map((service) => (
-                <Fragment key={service.id}>
-                  {"href" in service ? (
-                    <Link href={service.href} className="text-slate-400 transition hover:text-white">
-                      {service.title}
-                    </Link>
-                  ) : (
-                    <a
-                      href={`#${service.id}`}
-                      className="text-slate-400 transition hover:text-white"
-                    >
-                      {service.title}
-                    </a>
-                  )}
-                </Fragment>
-              ))}
-              <Link href="/services" className="text-slate-400 transition hover:text-white">e-Mitra Portals</Link>
-              <Link href="/hotel-demo" className="text-slate-400 transition hover:text-white">Hotel Management Demo</Link>
-              <Link href="/resort-demo" className="text-slate-400 transition hover:text-white">Resort Demo</Link>
-              <Link href="/travel-demo" className="text-slate-400 transition hover:text-white">Travel Demo</Link>
-              <Link href="/shree-shyam-goshala" className="text-slate-400 transition hover:text-white">Shree Shyam Goshala</Link>
-              <Link href="/goshala?demo=1" className="text-slate-400 transition hover:text-white">Goshala Management Demo</Link>
-            </nav>
-          </div>
-        </div>
-        <div className="mx-auto mt-10 max-w-7xl border-t border-slate-800 pt-6 text-xs text-slate-500">
-          © {new Date().getFullYear()} Shree Shyam. All rights reserved.
-        </div>
-      </footer>
+      <SiteFooter />
 
       <a
         href={whatsappUrl}

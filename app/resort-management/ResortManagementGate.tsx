@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Hotel } from 'lucide-react'
@@ -262,9 +263,11 @@ function GateMessage({ title, message, href, linkText }: { title: string; messag
         </span>
         <h1 className="mt-5 text-xl font-semibold">{title}</h1>
         <p role="alert" className="mt-2 break-words text-sm text-red-200">{message}</p>
-        <a className="mt-5 inline-block text-sm font-semibold text-amber-300 underline" href={href}>
-          {linkText}
-        </a>
+        <nav aria-label="Workspace recovery navigation" className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm font-semibold">
+          <a className="text-amber-300 underline" href={href}>{linkText}</a>
+          <Link className="text-slate-300 underline hover:text-white" href="/">Shree Shyam home</Link>
+          <a className="text-slate-300 underline hover:text-white" href="/resort-demo">Resort website demo</a>
+        </nav>
       </section>
     </main>
   )

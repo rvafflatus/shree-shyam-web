@@ -170,6 +170,25 @@
   color: #f4d8a8;
 }
 
+.pinNavigation {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px 12px;
+  margin-top: 20px;
+  font-size: 10px;
+}
+
+.pinNavigation a {
+  color: rgba(255,255,255,.7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pinNavigation a:hover {
+  color: #f4d8a8;
+}
+
 .shake {
   animation: shake .36s ease;
 }
@@ -2744,6 +2763,21 @@
   align-items: center;
   gap: 5px;
   color: #738779;
+}
+
+.appFooter nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.appFooter nav a {
+  color: #738779;
+  transition: color .2s;
+}
+
+.appFooter nav a:hover {
+  color: #315d42;
 }
 
 .loadingState {

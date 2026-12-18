@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 
@@ -153,6 +154,11 @@ export default function ResortLoginForm() {
             </a>
           </p>
         )}
+        <p className="mt-4 text-center text-xs text-slate-400">
+          <Link className="underline hover:text-white" href="/">Shree Shyam home</Link>
+          {' · '}
+          <a className="underline hover:text-white" href="/resort-demo">Resort website demo</a>
+        </p>
       </section>
     </main>
   )

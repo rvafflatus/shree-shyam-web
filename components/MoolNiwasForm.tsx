@@ -323,13 +323,16 @@ export default function MoolNiwasForm() {
   return (
     <main className={`${styles.printShell} min-h-screen bg-slate-50 text-slate-900`}>
       <div className={`${styles.editor} mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8`}>
-        <Link
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-blue-700"
-          href="/services"
-        >
-          <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          e-Mitra services
-        </Link>
+        <nav aria-label="Document form navigation" className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/" className="text-sm font-semibold text-slate-600 transition hover:text-blue-700">Home</Link>
+          <Link
+            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-blue-700"
+            href="/services"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            e-Mitra services
+          </Link>
+        </nav>
 
         <header className="mt-6 rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 p-6 text-white shadow-xl shadow-blue-950/10 sm:p-9">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
