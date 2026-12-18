@@ -11,6 +11,7 @@ export default function ResortLoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [hasActiveSession, setHasActiveSession] = useState(false)
   const [isResettingPassword, setIsResettingPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
@@ -22,8 +23,8 @@ export default function ResortLoginForm() {
       if (!active) return
       if (error) {
         setErrorMessage(`Unable to check your session: ${error.message}`)
-      } else if (data.session) {
-        router.replace('/resort-management')
+      } else {
+        setHasActiveSession(Boolean(data.session))
       }
     }).catch((error: unknown) => {
       if (active) {
@@ -34,7 +35,21 @@ export default function ResortLoginForm() {
     return () => {
       active = false
     }
-  }, [router, supabase])
+  }, [supabase])
+
+  async function signOutCurrentSession() {
+    setIsSubmitting(true)
+    setErrorMessage('')
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw new Error(error.message)
+      setHasActiveSession(false)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Unable to sign out. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -77,6 +92,20 @@ export default function ResortLoginForm() {
             ? 'Enter your owner account email and we will send a password reset link.'
             : 'Sign in with the owner account created for your hotel.'}
         </p>
+
+        {hasActiveSession && !isResettingPassword && (
+          <div className="mt-5 rounded-lg border border-amber-300/20 bg-amber-950/30 p-3 text-sm text-amber-100">
+            <p>You are already signed in. The sign-in form remains available below.</p>
+            <button
+              type="button"
+              onClick={() => void signOutCurrentSession()}
+              disabled={isSubmitting}
+              className="mt-2 font-semibold underline underline-offset-2 hover:text-white disabled:opacity-60"
+            >
+              Sign out to switch accounts
+            </button>
+          </div>
+        )}
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <label className="block text-sm font-medium text-slate-200">
@@ -155,9 +184,9 @@ export default function ResortLoginForm() {
           </p>
         )}
         <p className="mt-4 text-center text-xs text-slate-400">
-          <Link className="underline hover:text-white" href="/">Shree Shyam home</Link>
+          <Link className="underline hover:text-white" href="/resort-management-access">Management options</Link>
           {' · '}
-          <a className="underline hover:text-white" href="/resort-demo">Resort website demo</a>
+          <Link className="underline hover:text-white" href="/">Shree Shyam home</Link>
         </p>
       </section>
     </main>

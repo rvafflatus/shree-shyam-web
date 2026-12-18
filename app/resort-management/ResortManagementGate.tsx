@@ -266,7 +266,8 @@ function GateMessage({ title, message, href, linkText }: { title: string; messag
         <nav aria-label="Workspace recovery navigation" className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm font-semibold">
           <a className="text-amber-300 underline" href={href}>{linkText}</a>
           <Link className="text-slate-300 underline hover:text-white" href="/">Shree Shyam home</Link>
-          <a className="text-slate-300 underline hover:text-white" href="/resort-demo">Resort website demo</a>
+          <Link className="text-slate-300 underline hover:text-white" href="/resort-demo">Resort website demo</Link>
+          <Link className="text-slate-300 underline hover:text-white" href="/resort-management-access">Management access options</Link>
         </nav>
       </section>
     </main>

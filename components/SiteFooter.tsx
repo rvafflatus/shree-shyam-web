@@ -33,7 +33,7 @@ const linkGroups = [
   {
     title: 'Demos',
     links: [
-      { label: 'Hotel Management Demo', href: '/hotel-demo' },
+      { label: 'Hotel / Resort Management Software', href: '/resort-management-access' },
       { label: 'Resort Website Demo', href: '/resort-demo' },
       { label: 'Travel Website Demo', href: '/travel-demo' },
       { label: 'Shree Shyam Goshala', href: '/shree-shyam-goshala' },

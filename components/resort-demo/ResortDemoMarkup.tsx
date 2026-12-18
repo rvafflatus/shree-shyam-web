@@ -704,8 +704,8 @@ export default function ResortDemoMarkup() {
               <a href={"/"}>
                 {"Shree Shyam home"}
               </a>
-              <a href={"/hotel-demo"}>
-                {"Hotel Management Demo"}
+              <a href={"/resort-management-access"}>
+                {"Hotel / Resort Management Software"}
               </a>
               <a href={"/travel-demo"}>
                 {"Travel Website Demo"}
