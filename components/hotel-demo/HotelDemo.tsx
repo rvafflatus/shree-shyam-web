@@ -92,6 +92,70 @@ const bookingNights = (checkIn: string, checkOut: string) => {
   return Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86400000))
 }
 
+const addBookingDays = (date: string, days: number) => {
+  const result = new Date(`${date}T00:00:00`)
+  result.setDate(result.getDate() + days)
+  return `${result.getFullYear()}-${String(result.getMonth() + 1).padStart(2, '0')}-${String(result.getDate()).padStart(2, '0')}`
+}
+
+const formatBookingDate = (date: string) =>
+  new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+function overlapsDateRange(start: string, end: string, otherStart: string, otherEnd: string) {
+  return start < otherEnd && otherStart < end
+}
+
+function hasReservationConflict(
+  reservations: HotelReservation[],
+  roomId: string,
+  checkIn: string,
+  checkOut: string,
+  ignoreReservationId?: string,
+) {
+  return reservations.some((reservation) =>
+    reservation.room_id === roomId &&
+    reservation.id !== ignoreReservationId &&
+    (reservation.status === 'confirmed' || reservation.status === 'checked_in') &&
+    overlapsDateRange(checkIn, checkOut, reservation.check_in, reservation.check_out),
+  )
+}
+
+function isRoomAvailableForDates(room: HotelRoom, reservations: HotelReservation[], checkIn: string, checkOut: string) {
+  if (!checkIn || !checkOut || checkOut <= checkIn || room.housekeeping_status !== 'clean' || room.status === 'dirty') {
+    return false
+  }
+  if (hasReservationConflict(reservations, room.id, checkIn, checkOut)) return false
+
+  if (
+    (room.status === 'occupied' || room.status === 'payment_pending') &&
+    room.current_guest_name &&
+    (!room.check_out_date || checkIn < room.check_out_date)
+  ) {
+    return false
+  }
+
+  if (
+    room.status === 'reserved' &&
+    room.check_in_date &&
+    room.check_out_date &&
+    overlapsDateRange(checkIn, checkOut, room.check_in_date, room.check_out_date)
+  ) {
+    return false
+  }
+
+  return true
+}
+
+function getUpcomingReservation(reservations: HotelReservation[], roomId: string, fromDate = localDate()) {
+  return reservations
+    .filter((reservation) =>
+      reservation.room_id === roomId &&
+      reservation.status === 'confirmed' &&
+      reservation.check_out > fromDate,
+    )
+    .sort((a, b) => a.check_in.localeCompare(b.check_in))[0]
+}
+
 function isRoomOccupied(room: HotelRoom) {
   return Boolean(room.current_guest_name) && (room.status === 'occupied' || room.status === 'payment_pending')
 }
@@ -219,11 +283,14 @@ function RoomDrawer({
   onCheckout: (room: HotelRoom) => void
   onClean: (room: HotelRoom) => void
 }) {
+  const today = localDate()
   const currentBooking = reservations.find(
     (reservation) =>
       reservation.room_id === room.id &&
-      (reservation.status === 'checked_in' || reservation.status === 'confirmed'),
+      (reservation.status === 'checked_in' ||
+        (reservation.status === 'confirmed' && reservation.check_in <= today && reservation.check_out > today)),
   )
+  const upcomingBooking = getUpcomingReservation(reservations, room.id, today)
   const [guestName, setGuestName] = useState(currentBooking?.guest_name ?? room.current_guest_name ?? '')
   const [phone, setPhone] = useState(currentBooking?.guest_phone ?? room.current_guest_phone ?? '')
   const [idType, setIdType] = useState('Aadhaar')
@@ -231,8 +298,8 @@ function RoomDrawer({
   const [adults, setAdults] = useState(currentBooking?.adult_count ?? 2)
   const [children, setChildren] = useState(currentBooking?.child_count ?? 0)
   const [nights, setNights] = useState(
-    room.check_in_date && room.check_out_date
-      ? bookingNights(room.check_in_date, room.check_out_date)
+    currentBooking
+      ? bookingNights(currentBooking.check_in, currentBooking.check_out)
       : 1,
   )
   const [rate, setRate] = useState(room.base_rate)
@@ -361,10 +428,13 @@ function RoomDrawer({
         ) : (
           <form className={styles.drawerBody} onSubmit={submitCheckIn}>
             <div className={styles.infoBanner}><ShieldCheck size={17} /><span>Demo only: use sample guest details, not real identity numbers.</span></div>
-            {room.status === 'reserved' && currentBooking && (
-              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>Reservation {currentBooking.booking_code} · {currentBooking.source}</span></div>
+            {currentBooking && (
+              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>Reservation {currentBooking.booking_code} · {currentBooking.source} · {formatBookingDate(currentBooking.check_in)} – {formatBookingDate(currentBooking.check_out)}</span></div>
             )}
-            <div className={styles.sectionTitle}><Users size={17} /><h3>{room.status === 'reserved' ? 'Reservation check-in' : 'New walk-in / reservation'}</h3></div>
+            {!currentBooking && upcomingBooking && (
+              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>Upcoming · {upcomingBooking.guest_name} · {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</span></div>
+            )}
+            <div className={styles.sectionTitle}><Users size={17} /><h3>{currentBooking ? 'Reservation check-in' : 'New walk-in / reservation'}</h3></div>
             <label className={styles.field}>Guest name<input required value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="e.g. Ananya Mehta" /></label>
             <label className={styles.field}>Phone number<input required inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98xxx xxxxx" /></label>
             <div className={styles.inlineFields}>
@@ -569,7 +639,9 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }, [isPrivateWorkspace, pendingSaves])
 
   const occupiedCount = hotelData.rooms.filter(isRoomOccupied).length
-  const availableCount = hotelData.rooms.filter((room) => room.status === 'vacant' && room.housekeeping_status === 'clean').length
+  const availableCount = hotelData.rooms.filter((room) =>
+    isRoomAvailableForDates(room, hotelData.reservations, localDate(), addBookingDays(localDate(), 1)),
+  ).length
   const todayCheckIns = hotelData.reservations.filter((reservation) => reservation.check_in === localDate() && (reservation.status === 'confirmed' || reservation.status === 'checked_in')).length
   const pendingDues = hotelData.rooms.reduce((sum, room) => sum + Number(room.pending_amount), 0)
   const todayRevenue = hotelData.payments
@@ -677,9 +749,18 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }
 
   function handleCheckIn(room: HotelRoom, values: CheckInValues) {
-    const existingBooking = room.status === 'reserved'
-      ? hotelData.reservations.find((reservation) => reservation.room_id === room.id && reservation.status === 'confirmed')
-      : undefined
+    const today = localDate()
+    const checkOut = addBookingDays(today, values.nights)
+    const existingBooking = hotelData.reservations.find((reservation) =>
+      reservation.room_id === room.id &&
+      reservation.status === 'confirmed' &&
+      reservation.check_in <= today &&
+      reservation.check_out > today,
+    )
+    if (hasReservationConflict(hotelData.reservations, room.id, today, checkOut, existingBooking?.id)) {
+      showToast(`Room ${room.room_number} has another reservation during those dates.`)
+      return
+    }
     const id = existingBooking?.id ?? createId()
     const total = values.rate * values.nights * (1 + (values.rate > 7500 ? 0.18 : 0.12))
     if (values.advance > total || values.advance < 0 || values.nights < 1 || values.rate < 1) {
@@ -857,9 +938,13 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }
 
   function simulateOtaBooking() {
-    const room = hotelData.rooms.find((item) => item.status === 'vacant' && item.housekeeping_status === 'clean')
+    const checkIn = localDate(1)
+    const checkOut = localDate(3)
+    const room = hotelData.rooms.find((item) =>
+      isRoomAvailableForDates(item, hotelData.reservations, checkIn, checkOut),
+    )
     if (!room) {
-      showToast('No clean vacant rooms are available for the OTA simulation.')
+      showToast(`No clean room is available for the OTA dates ${formatBookingDate(checkIn)} – ${formatBookingDate(checkOut)}.`)
       return
     }
     const names = ['Ananya Mehta', 'Vikram Joshi', 'Ishita Rao', 'Dev Malhotra']
@@ -877,20 +962,18 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       adult_count: 2,
       child_count: 0,
       arrival_time: null,
-      check_in: localDate(1),
-      check_out: localDate(3),
+      check_in: checkIn,
+      check_out: checkOut,
       total_amount: room.base_rate * 2 * (room.base_rate > 7500 ? 1.18 : 1.12),
       paid_amount: 0,
       status: 'confirmed',
       created_at: new Date().toISOString(),
     }
-    const bookedRoom = { ...room, status: 'reserved' as const, current_guest_name: guest, current_guest_phone: '98XXX 12XXX', check_in_date: localDate(1), check_out_date: localDate(3) }
+    const bookedRoom = { ...room, status: 'reserved' as const, current_guest_name: guest, current_guest_phone: '98XXX 12XXX', check_in_date: checkIn, check_out_date: checkOut }
     setHotelData((current) => ({
       ...current,
-      rooms: current.rooms.map((item) => item.id === room.id ? bookedRoom : item),
       reservations: [...current.reservations, booking],
     }))
-    void saveRows(TABLES.rooms, [bookedRoom])
     void saveRows(TABLES.reservations, [booking])
     setOtaAlert(bookedRoom)
     generateChime()
@@ -1032,8 +1115,10 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         ? `Kitchen में ${activeOrders.length} active orders हैं: ${activeOrders.map((order) => `Room ${order.room_number} (${order.status}: ${order.items_json.map((item) => item.name).join(', ')})`).join('; ')}.`
         : 'Kitchen queue खाली है। कोई active food order नहीं है।'
     } else if (asksVacant) {
-      const vacant = hotelData.rooms.filter((room) => room.status === 'vacant' && room.housekeeping_status === 'clean')
-      reply = `अभी ${vacant.length} clean rooms खाली हैं: ${vacant.map((room) => room.room_number).join(', ') || 'कोई नहीं'}।`
+      const vacant = hotelData.rooms.filter((room) =>
+        isRoomAvailableForDates(room, hotelData.reservations, localDate(), addBookingDays(localDate(), 1)),
+      )
+      reply = `आज रात ${vacant.length} clean rooms उपलब्ध हैं: ${vacant.map((room) => room.room_number).join(', ') || 'कोई नहीं'}।`
     } else if (asksRevenue) {
       const occupancy = Math.round((occupiedCount / hotelData.rooms.length) * 100)
       reply = `आज की recorded collection ${formatCurrency(todayRevenue)} है। Occupancy ${occupiedCount}/${hotelData.rooms.length} rooms (${occupancy}%).`
@@ -1089,7 +1174,10 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       showToast('Enter guest name and phone to continue.')
       return
     }
-    const room = hotelData.rooms.find((item) => item.category === bookingCategory && item.status === 'vacant' && item.housekeeping_status === 'clean')
+    const room = hotelData.rooms.find((item) =>
+      item.category === bookingCategory &&
+      isRoomAvailableForDates(item, hotelData.reservations, bookingForm.checkIn, bookingForm.checkOut),
+    )
     if (!room) {
       showToast(`No clean ${bookingCategory} room is available for those dates.`)
       return
@@ -1116,16 +1204,13 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       status: 'confirmed',
       created_at: new Date().toISOString(),
     }
-    const reservedRoom = { ...room, status: 'reserved' as const, current_guest_name: booking.guest_name, current_guest_phone: booking.guest_phone, check_in_date: booking.check_in, check_out_date: booking.check_out }
     setHotelData((current) => ({
       ...current,
       reservations: [...current.reservations, booking],
-      rooms: current.rooms.map((item) => item.id === room.id ? reservedRoom : item),
     }))
     void saveRows(TABLES.reservations, [booking])
-    void saveRows(TABLES.rooms, [reservedRoom])
     setBookingForm((current) => ({ ...current, name: '', phone: '' }))
-    showToast(`Direct booking ${booking.booking_code} confirmed · Room ${room.room_number} reserved.`)
+    showToast(`Direct booking ${booking.booking_code} confirmed · Room ${room.room_number} reserved for ${formatBookingDate(booking.check_in)} – ${formatBookingDate(booking.check_out)}.`)
   }
 
   async function syncAllChannels() {
@@ -1217,6 +1302,12 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       counts[room.status] = (counts[room.status] ?? 0) + 1
       return counts
     }, {})
+    const upcomingReservedRoomIds = new Set(
+      hotelData.reservations
+        .filter((reservation) => reservation.status === 'confirmed' && reservation.check_out > localDate())
+        .map((reservation) => reservation.room_id),
+    )
+    statusCounts.reserved = upcomingReservedRoomIds.size
     return (
       <div className={styles.tabContent}>
         <section className={styles.welcomePanel}>
@@ -1249,15 +1340,32 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
               ))}
             </div>
             <div className={styles.roomGrid}>
-              {hotelData.rooms.map((room) => (
-                <button key={room.id} type="button" className={`${styles.roomTile} ${styles[`tile_${room.status}`]}`} onClick={() => setRoomDrawerId(room.id)}>
+            {hotelData.rooms.map((room) => {
+              const upcomingBooking = getUpcomingReservation(hotelData.reservations, room.id)
+              const displayStatus = room.status === 'reserved' &&
+                upcomingBooking &&
+                upcomingBooking.check_in > localDate() &&
+                !isRoomOccupied(room)
+                ? 'vacant'
+                : room.status
+              const guestLabel = isRoomOccupied(room)
+                ? room.current_guest_name
+                : upcomingBooking
+                  ? `${upcomingBooking.guest_name} · ${formatBookingDate(upcomingBooking.check_in)} – ${formatBookingDate(upcomingBooking.check_out)}`
+                  : room.status === 'reserved'
+                    ? 'Upcoming guest'
+                    : 'Ready to welcome'
+              return (
+                <button key={room.id} type="button" className={`${styles.roomTile} ${styles[`tile_${displayStatus}`]}`} onClick={() => setRoomDrawerId(room.id)}>
                   <div className={styles.roomTileTop}><span>ROOM</span><span className={styles.roomNumber}>{room.room_number}</span></div>
                   <p>{room.category === 'Luxury Suite' ? 'Suite' : room.category}</p>
-                  <strong>{room.current_guest_name ?? (room.status === 'reserved' ? 'Upcoming guest' : 'Ready to welcome')}</strong>
-                  <span className={`${styles.statusPill} ${styles[`status_${room.status}`]}`}>{getRoomStatusLabel(room.status, language)}</span>
+                  <strong>{guestLabel}</strong>
+                  {upcomingBooking && !isRoomOccupied(room) && <small className={styles.roomReservationDate}>Booked {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</small>}
+                  <span className={`${styles.statusPill} ${styles[`status_${displayStatus}`]}`}>{getRoomStatusLabel(displayStatus, language)}</span>
                   {room.pending_amount > 0 && <span className={styles.tileDue}>{formatCurrency(room.pending_amount)} due</span>}
                 </button>
-              ))}
+              )
+            })}
             </div>
             <div className={styles.roomSummary}>
               <span><b>{statusCounts.occupied ?? 0}</b> occupied</span>
@@ -1389,15 +1497,21 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }
 
   function renderChannels() {
-    const vacantRooms = hotelData.rooms.filter((room) => room.status === 'vacant' && room.housekeeping_status === 'clean')
+    const availableRoomsForDates = hotelData.rooms.filter((room) =>
+      isRoomAvailableForDates(room, hotelData.reservations, bookingForm.checkIn, bookingForm.checkOut),
+    )
+    const availableCategoryRooms = availableRoomsForDates.filter((room) => room.category === bookingCategory)
+    const upcomingBookings = hotelData.reservations
+      .filter((booking) => booking.status === 'confirmed' && booking.check_out > localDate())
+      .sort((a, b) => a.check_in.localeCompare(b.check_in))
     return (
       <div className={styles.tabContent}>
         <SectionIntro eyebrow="CONNECTED DISTRIBUTION" title="एक rate, हर channel पर" subtitle="Keep inventory in sync and give guests a direct way to book without commission." />
-        <section className={styles.channelHero}><div><span className={styles.liveTag}><i /> CHANNEL MANAGER</span><h2>सभी channels, एक साथ</h2><p>One live room pool · consistent rates · fewer double bookings.</p></div><div className={styles.channelHeroMetric}><b>{vacantRooms.length}</b><span>rooms available now</span></div><div className={styles.channelHeroPattern}>↗</div></section>
+        <section className={styles.channelHero}><div><span className={styles.liveTag}><i /> CHANNEL MANAGER</span><h2>सभी channels, एक साथ</h2><p>One live room pool · consistent rates · fewer double bookings.</p></div><div className={styles.channelHeroMetric}><b>{availableRoomsForDates.length}</b><span>rooms available for {formatBookingDate(bookingForm.checkIn)}</span></div><div className={styles.channelHeroPattern}>↗</div></section>
         <section className={styles.surfaceCard}>
         <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>DEMO CHANNEL STATES</p><h2>OTA sync board <span>रियल-टाइम इन्वेंट्री preview</span></h2></div><span className={styles.syncStatus}><CheckCircle2 size={15} /> Demo sync ready</span></div>
         <p className={styles.channelDisclosure}>Interactive simulation only · no live OTA accounts, rates, or inventory are connected.</p>
-        <div className={styles.otaGrid}>{otaNames.map((name, index) => <div className={styles.otaCard} key={name}><span className={`${styles.otaLogo} ${styles[`otaLogo${index % 4}`]}`}>{name.slice(0, 1)}</span><div><b>{name}</b><small><Check size={12} /> Demo synced · {vacantRooms.length} rooms</small></div><span className={styles.otaRate}>{formatCurrency(channelRates)}<small>/night</small></span></div>)}</div>
+        <div className={styles.otaGrid}>{otaNames.map((name, index) => <div className={styles.otaCard} key={name}><span className={`${styles.otaLogo} ${styles[`otaLogo${index % 4}`]}`}>{name.slice(0, 1)}</span><div><b>{name}</b><small><Check size={12} /> Demo synced · {availableRoomsForDates.length} rooms</small></div><span className={styles.otaRate}>{formatCurrency(channelRates)}<small>/night</small></span></div>)}</div>
           <div className={styles.syncControls}><label>Rate increase <b>{rateChange}%</b><input type="range" min="0" max="25" value={rateChange} onChange={(event) => setRateChange(Number(event.target.value))} /></label><button className={styles.primaryButton} type="button" onClick={() => void syncAllChannels()} disabled={isSyncing}><RefreshCw size={16} className={isSyncing ? styles.spinning : ''} />{isSyncing ? `Syncing ${syncProgress}%` : 'Bulk update rates & sync all OTAs'}</button></div>
           {isSyncing && <div className={styles.progressTrack}><span style={{ width: `${syncProgress}%` }} /></div>}
         </section>
@@ -1405,14 +1519,22 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           <section className={styles.bookingStory}><span className={styles.zeroCommission}>0% COMMISSION</span><h2>सीधे बुक करें.<br />ज़्यादा कमाएँ.</h2><p>Give every guest a beautiful direct booking experience. Your room inventory updates instantly when they reserve.</p><div className={styles.bookingBenefits}><span><CheckCircle2 size={15} /> No OTA commission</span><span><CheckCircle2 size={15} /> Instant room reservation</span><span><CheckCircle2 size={15} /> Built for mobile guests</span></div><span className={styles.bookingDecor}>SS</span></section>
           <form className={styles.bookingWidget} onSubmit={bookDirectly}>
             <div className={styles.bookingWidgetTop}><span className={styles.hotelMarkSmall}><Hotel size={17} /></span><div><b>Book your stay</b><small>{DEMO_PROPERTY_NAME} · Jaipur</small></div><span className={styles.secureTag}><ShieldCheck size={13} /> Secure</span></div>
-            <div className={styles.dateFields}><label className={styles.field}>Check-in<input type="date" min={localDate()} value={bookingForm.checkIn} onChange={(event) => setBookingForm((current) => ({ ...current, checkIn: event.target.value }))} /></label><label className={styles.field}>Check-out<input type="date" min={bookingForm.checkIn} value={bookingForm.checkOut} onChange={(event) => setBookingForm((current) => ({ ...current, checkOut: event.target.value }))} /></label></div>
+            <div className={styles.dateFields}><label className={styles.field}>Check-in<input type="date" min={localDate()} value={bookingForm.checkIn} onChange={(event) => setBookingForm((current) => { const checkIn = event.target.value; return { ...current, checkIn, checkOut: current.checkOut <= checkIn ? addBookingDays(checkIn, 1) : current.checkOut } })} /></label><label className={styles.field}>Check-out<input type="date" min={addBookingDays(bookingForm.checkIn, 1)} value={bookingForm.checkOut} onChange={(event) => setBookingForm((current) => ({ ...current, checkOut: event.target.value }))} /></label></div>
             <label className={styles.field}>Room category<select value={bookingCategory} onChange={(event) => setBookingForm((current) => ({ ...current, category: event.target.value }))}>{bookingCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
             <div className={styles.dateFields}><label className={styles.field}>Guest name<input required value={bookingForm.name} onChange={(event) => setBookingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Full name" /></label><label className={styles.field}>Phone<input required value={bookingForm.phone} onChange={(event) => setBookingForm((current) => ({ ...current, phone: event.target.value }))} placeholder="+91" /></label></div>
             <label className={styles.guestCount}><Users size={16} /> Guests <select value={bookingForm.guests} onChange={(event) => setBookingForm((current) => ({ ...current, guests: Number(event.target.value) }))}><option value={1}>1 guest</option><option value={2}>2 guests</option><option value={3}>3 guests</option><option value={4}>4 guests</option></select></label>
+            <p className={styles.bookingAvailabilityNote} role="status">{availableCategoryRooms.length} {bookingCategory} room{availableCategoryRooms.length === 1 ? '' : 's'} available · {formatBookingDate(bookingForm.checkIn)} – {formatBookingDate(bookingForm.checkOut)}</p>
             <button type="submit" className={styles.bookingButton}>Check availability <ArrowUpRight size={16} /></button>
             <p className={styles.widgetFootnote}>Demo reservation only · No payment is collected</p>
           </form>
         </div>
+        <section className={styles.surfaceCard}>
+          <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>ROOM-BY-ROOM DATES</p><h2>Upcoming reservations <span>बुकिंग की तारीखें</span></h2></div><span className={styles.reportTotal}>{upcomingBookings.length} stays</span></div>
+          {upcomingBookings.length ? <div className={styles.bookingScheduleList}>{upcomingBookings.map((booking) => {
+            const room = hotelData.rooms.find((item) => item.id === booking.room_id)
+            return <div className={styles.bookingScheduleRow} key={booking.id}><b>Room {room?.room_number ?? '—'}</b><span>{booking.guest_name}</span><span>{formatBookingDate(booking.check_in)} – {formatBookingDate(booking.check_out)}</span><small>{booking.source} · {booking.booking_code}</small></div>
+          })}</div> : <p className={styles.channelDisclosure}>No upcoming reservations. Dates remain open based on room availability and housekeeping status.</p>}
+        </section>
       </div>
     )
   }
