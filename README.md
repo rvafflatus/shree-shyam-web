@@ -39,6 +39,10 @@ Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sq
 
 On first sign-in, owners complete a private hotel setup form with property details, operating times, and their actual room inventory. The setup saves the profile and room rows together and does not copy the public demo's sample inventory. The current invoice is explicitly a preview, not a tax document, so do not use it as an official GST invoice.
 
+The Reports clock, today's recorded revenue, and payment timestamps in the night-audit CSV use Indian Standard Time (Asia/Kolkata), regardless of the device time zone. Reports can be filtered by stay dates, room, current room category, booking status, source, payment mode, and guest details. The inclusive date range selects bookings that overlap those days; a booking's checkout day is excluded. It includes all payments linked to matching bookings, regardless of payment date; selecting a payment mode limits the shown payments to that mode.
+
+The room charges and extras cover whole bookings, including cancelled ones, rather than amounts prorated to the selected dates. Payments received are not profit or refund-adjusted revenue. Estimated balances use all payment modes and exclude cancelled bookings; balances are unavailable where transactions cannot be reliably linked or the booking's recorded paid amount disagrees with linked payments. Unlinked payments and orders are excluded from booking totals and counted separately. Current categories and expected arrival times are shown where available; actual historical check-in and checkout times are not recorded. The filtered booking CSV is separate from the all-record night-audit CSV, and the report is not an accounting statement or tax invoice.
+
 The hotel dashboard language selector offers English, Hindi, Gujarati, and Bengali. English is the default; the selected language is saved in the current browser, not in the hotel account. The front desk overview and navigation are translated, while some forms, other screens, messages, and assistant responses are not yet translated.
 
 ## Goshala Management

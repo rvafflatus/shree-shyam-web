@@ -60,6 +60,9 @@ import {
   type RoomCategory,
 } from './data'
 import { hotelLanguages, hotelText, isHotelLanguage, type HotelLanguage, type HotelText } from './languages'
+import { fetchHotelRows } from './hotel-rows'
+import { formatIndiaPaymentTime, formatIndiaReportDate, formatIndiaReportTime, indiaDateKey } from './report-time'
+import { bookingReportCsv, buildBookingReport, emptyReportFilters, type ReportFilters } from './reports'
 import styles from './HotelDemo.module.css'
 
 type TabId = 'frontdesk' | 'assistant' | 'guest' | 'channels' | 'reports'
@@ -82,6 +85,13 @@ const formatCurrency = (amount: number) =>
     currency: 'INR',
     maximumFractionDigits: 0,
   }).format(Number.isFinite(amount) ? amount : 0)
+
+const formatReportCurrency = (amount: number) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(amount)
 
 const formatTime = (date = new Date()) =>
   date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
@@ -492,6 +502,8 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState(false)
   const [activeTab, setActiveTab] = useState<TabId>('frontdesk')
+  const [reportTime, setReportTime] = useState(() => new Date())
+  const [reportFilters, setReportFilters] = useState<ReportFilters>(emptyReportFilters)
   const [hotelData, setHotelData] = useState<HotelDemoData>(createSeedData)
   const [dataLoaded, setDataLoaded] = useState(false)
   const [connection, setConnection] = useState<'connecting' | 'live' | 'local'>('connecting')
@@ -562,26 +574,21 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         const client = createClient()
         setSupabaseClient(client)
         const seed = isPrivateWorkspace ? createOwnerSeedData(propertyId) : createSeedData()
-        const [properties, rooms, reservations, menuItems, orders, payments, reminders] = await Promise.all([
+        const [properties, roomRows, reservationRows, menuItems, orderRows, paymentRows, reminders] = await Promise.all([
           client.from(TABLES.properties).select('*').eq('id', propertyId),
-          client.from(TABLES.rooms).select('*').eq('property_id', propertyId),
-          client.from(TABLES.reservations).select('*').eq('property_id', propertyId),
+          fetchHotelRows(client, TABLES.rooms, propertyId),
+          fetchHotelRows(client, TABLES.reservations, propertyId),
           client.from(TABLES.menuItems).select('*').eq('property_id', propertyId),
-          client.from(TABLES.orders).select('*').eq('property_id', propertyId),
-          client.from(TABLES.payments).select('*').eq('property_id', propertyId),
+          fetchHotelRows(client, TABLES.orders, propertyId),
+          fetchHotelRows(client, TABLES.payments, propertyId),
           client.from(TABLES.reminders).select('*').eq('property_id', propertyId),
         ])
-        const results = [properties, rooms, reservations, menuItems, orders, payments, reminders]
-        const failed = results.find((result) => result.error)
+        const failed = [properties, menuItems, reminders].find((result) => result.error)
         if (failed?.error) throw new Error(failed.error.message)
         if (!active) return
 
         const propertyRows = properties.data ?? []
-        const roomRows = rooms.data ?? []
-        const reservationRows = reservations.data ?? []
         const menuRows = menuItems.data ?? []
-        const orderRows = orders.data ?? []
-        const paymentRows = payments.data ?? []
         const reminderRows = reminders.data ?? []
         async function seedTableIfEmpty(table: HotelTable, empty: boolean, rows: object[]) {
           if (!empty || rows.length === 0) return
@@ -609,7 +616,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           payments: (isPrivateWorkspace ? paymentRows : paymentRows.length ? paymentRows : seed.payments) as HotelDemoData['payments'],
           reminders: reminderRows as HotelDemoData['reminders'],
         })
-        setReminderLogs(reminderRows.map((reminder) => ({
+        setReminderLogs((reminderRows as HotelDemoData['reminders']).map((reminder) => ({
           room: reminder.room_number,
           phone: reminder.guest_phone,
           guest: reminder.guest_name,
@@ -663,6 +670,12 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
   }, [isPrivateWorkspace, pendingSaves])
 
+  useEffect(() => {
+    if (activeTab !== 'reports') return
+    const timer = window.setInterval(() => setReportTime(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [activeTab])
+
   const occupiedCount = hotelData.rooms.filter(isRoomOccupied).length
   const occupancyPercent = hotelData.rooms.length ? Math.round(occupiedCount / hotelData.rooms.length * 100) : 0
   const availableCount = hotelData.rooms.filter((room) =>
@@ -670,8 +683,9 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   ).length
   const todayCheckIns = hotelData.reservations.filter((reservation) => reservation.check_in === localDate() && (reservation.status === 'confirmed' || reservation.status === 'checked_in')).length
   const pendingDues = hotelData.rooms.reduce((sum, room) => sum + Number(room.pending_amount), 0)
+  const todayInIndia = indiaDateKey(new Date())
   const todayRevenue = hotelData.payments
-    .filter((payment) => payment.created_at.slice(0, 10) === localDate())
+    .filter((payment) => indiaDateKey(new Date(payment.created_at)) === todayInIndia)
     .reduce((sum, payment) => sum + Number(payment.amount), 0)
   const selectedDrawerRoom = hotelData.rooms.find((room) => room.id === roomDrawerId) ?? null
   const selectedGuestRoom = hotelData.rooms.find((room) => room.id === guestRoomId) ?? hotelData.rooms.find(isRoomOccupied) ?? null
@@ -1253,21 +1267,36 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }
 
   function downloadNightAudit() {
+    const reportDate = indiaDateKey(new Date())
     const csvRows = [
-      ['Shree Shyam Heritage & Suites — Night Audit', localDate()],
+      ['Shree Shyam Heritage & Suites — Night Audit', reportDate],
       ['Room', 'Category', 'Status', 'Guest', 'Room balance'],
       ...hotelData.rooms.map((room) => [String(room.room_number), room.category, room.status, room.current_guest_name ?? '', String(room.pending_amount)]),
       [],
-      ['Payments', 'Mode', 'Amount', 'Created at'],
-      ...hotelData.payments.map((payment) => [payment.notes ?? 'Guest payment', payment.payment_mode, String(payment.amount), payment.created_at]),
+      ['Payments', 'Mode', 'Amount', 'Created at (IST)'],
+      ...hotelData.payments.map((payment) => [payment.notes ?? 'Guest payment', payment.payment_mode, String(payment.amount), formatIndiaPaymentTime(new Date(payment.created_at))]),
     ]
     const csv = csvRows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    link.download = `shree-shyam-night-audit-${localDate()}.csv`
+    link.download = `shree-shyam-night-audit-${reportDate}.csv`
     link.click()
     URL.revokeObjectURL(link.href)
     showToast('Day-end night audit downloaded as CSV.')
+  }
+
+  function downloadFilteredReport() {
+    if (reportFilters.startDate && reportFilters.endDate && reportFilters.startDate > reportFilters.endDate) {
+      showToast('Choose an end date on or after the start date.')
+      return
+    }
+    const report = buildBookingReport(hotelData, reportFilters)
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([bookingReportCsv(report.rows)], { type: 'text/csv;charset=utf-8' }))
+    link.download = `hotel-booking-report-${indiaDateKey(new Date())}.csv`
+    link.click()
+    URL.revokeObjectURL(link.href)
+    showToast('Filtered booking report downloaded as CSV.')
   }
 
   function renderPinGate() {
@@ -1572,33 +1601,96 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }
 
   function renderReports() {
-    const roomRevenue = hotelData.reservations.reduce((sum, reservation) => sum + reservation.paid_amount, 0)
-    const foodRevenue = hotelData.orders.filter((order) => order.status !== 'Service').reduce((sum, order) => sum + order.subtotal, 0)
-    const paymentTotal = hotelData.payments.reduce((sum, payment) => sum + payment.amount, 0)
+    const invalidDates = Boolean(reportFilters.startDate && reportFilters.endDate && reportFilters.startDate > reportFilters.endDate)
+    const report = invalidDates ? null : buildBookingReport(hotelData, reportFilters)
+    const roomOptions = [...hotelData.rooms].sort((a, b) => a.room_number - b.room_number)
+    const categories = [...new Set(hotelData.rooms.map((room) => room.category))].sort()
+    const sources = [...new Set(hotelData.reservations.map((reservation) => reservation.source))].sort()
     const paymentSplit = (['UPI', 'Cash', 'Card'] as const).map((mode) => ({
       mode,
-      amount: hotelData.payments.filter((payment) => payment.payment_mode === mode).reduce((sum, payment) => sum + payment.amount, 0),
+      amount: report?.matchingPayments.filter((payment) => payment.payment_mode === mode).reduce((sum, payment) => sum + Number(payment.amount), 0) ?? 0,
     }))
-    const sources = ['Direct', 'MakeMyTrip', 'Goibibo', 'Booking.com', 'Airbnb', 'Other']
     const bookingSource = sources.map((source) => ({
       source,
-      count: hotelData.reservations.filter((booking) => booking.source === source || (source === 'Other' && !sources.slice(0, -1).includes(booking.source))).length,
+      count: report?.rows.filter((row) => row.reservation.source === source).length ?? 0,
     })).filter((item) => item.count > 0)
-    const totalBookings = Math.max(bookingSource.reduce((sum, item) => sum + item.count, 0), 1)
+    const extras = report?.rows.reduce((sum, row) => sum + row.extras, 0) ?? 0
+    const today = indiaDateKey(new Date())
+    const setDatePreset = (days: number | null) => setReportFilters((current) => ({
+      ...current,
+      startDate: days === null ? '' : addBookingDays(today, 1 - days),
+      endDate: days === null ? '' : today,
+    }))
+
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="OWNER VIEW · NIGHT AUDIT" title="Your daily financial overview" subtitle="A clear daily close: room income, food sales, collection modes and booking mix." />
-        <div className={styles.reportTopline}><div><span className={styles.eyebrow}>DAY-END SUMMARY</span><h2>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2><p>Live totals from demo payments, room folios and orders</p></div><div className={styles.reportActions}><button type="button" className={styles.secondaryButton} onClick={() => window.print()}><Printer size={16} /> Print audit</button><button type="button" className={styles.primaryButton} onClick={downloadNightAudit}><Download size={16} /> Download CSV</button></div></div>
-        <div className={styles.reportKpis}><KpiCard icon={<IndianRupee />} label="Room collections" value={formatCurrency(roomRevenue)} detail="Payments recorded" tone="blue" /><KpiCard icon={<UtensilsCrossed />} label="Food sales" value={formatCurrency(foodRevenue)} detail="Before GST" tone="amber" /><KpiCard icon={<BedDouble />} label="Occupancy" value={`${Math.round(occupiedCount / hotelData.rooms.length * 100)}%`} detail={`${occupiedCount} of ${hotelData.rooms.length} rooms`} tone="green" /><KpiCard icon={<IndianRupee />} label="Total dues" value={formatCurrency(pendingDues)} detail="Outstanding balance" tone="rose" /></div>
-        <div className={styles.reportGrid}>
-          <section className={styles.surfaceCard}><div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>COLLECTIONS</p><h2>Payment mode split</h2></div><span className={styles.reportTotal}>{formatCurrency(paymentTotal)}</span></div><div className={styles.paymentBars}>{paymentSplit.map(({ mode, amount }) => <div className={styles.paymentBarRow} key={mode}><span className={styles.paymentModeIcon}>{mode === 'UPI' ? <QrCode size={16} /> : mode === 'Cash' ? <Banknote size={16} /> : <CreditCard size={16} />}</span><span>{mode}</span><div className={styles.barTrack}><i style={{ width: `${paymentTotal ? Math.max(amount / paymentTotal * 100, amount ? 5 : 0) : 0}%` }} /></div><b>{formatCurrency(amount)}</b></div>)}</div><div className={styles.reportFooter}>Transactions from <b>{hotelData.payments.length}</b> recorded guest payments</div></section>
-          <section className={styles.surfaceCard}><div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>DISTRIBUTION</p><h2>OTA vs. direct bookings</h2></div><span className={styles.reportTotal}>{hotelData.reservations.length} stays</span></div><div className={styles.sourceList}>{bookingSource.map((item) => <div className={styles.sourceRow} key={item.source}><span>{item.source}</span><div className={styles.barTrack}><i style={{ width: `${item.count / totalBookings * 100}%` }} /></div><b>{item.count}</b><small>{Math.round(item.count / totalBookings * 100)}%</small></div>)}</div><div className={styles.reportFooter}><span><i className={styles.directDot} /> Direct</span><span><i className={styles.otaDot} /> OTA channels</span><span>Demo reservation source mix</span></div></section>
+        <SectionIntro eyebrow="OWNER VIEW · BOOKINGS" title="Booking and payment reports" subtitle="Explore stays, room charges and payments recorded for each booking." />
+        <div className={styles.reportTopline}>
+          <div><span className={styles.eyebrow}>REPORT DATE</span><h2>{formatIndiaReportDate(reportTime)}</h2><p>Current time: {formatIndiaReportTime(reportTime)}</p><p>Current occupancy: {occupiedCount} of {hotelData.rooms.length} rooms (not filtered)</p></div>
+          <div className={styles.reportActions}><button type="button" className={styles.secondaryButton} onClick={() => window.print()}><Printer size={16} /> Print report</button><button type="button" className={styles.secondaryButton} onClick={downloadNightAudit}><Download size={16} /> Night audit CSV (all records)</button></div>
         </div>
-        <section className={styles.mobileShowcase}>
-          <div className={styles.mobilePreview}><div className={styles.mobileSpeaker} /><div className={styles.mobileAppTop}><span className={styles.appLogo}>श्री</span><span><b>Good evening</b><small>Shree Shyam Heritage</small></span><span className={styles.ownerAvatar}>R</span></div><div className={styles.appRevenue}><small>Today’s collection</small><b>{formatCurrency(todayRevenue)}</b><span>↑ 18.4% this week</span></div><div className={styles.appMiniStats}><span><b>{occupiedCount}/{hotelData.rooms.length}</b><small>Rooms</small></span><span><b>{formatCurrency(pendingDues)}</b><small>Due</small></span></div><div className={styles.appMiniChart}><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><span className={styles.appBottomNav}>⌂　▦　⌁　♙</span></div>
-          <div className={styles.mobilePitch}><span className={styles.eyebrow}>YOUR HOTEL, IN YOUR POCKET</span><h2>होटल की नब्ज़<br />आपके हाथ में.</h2><p>A beautiful, owner-first mobile view designed for Android and iOS. Check the property at a glance, wherever the day takes you.</p><div className={styles.valueList}><div><span className={styles.valueIcon}><ArrowUpRight size={16} /></span><span><b>Higher revenue</b><small>Spot upsell and collection opportunities</small></span></div><div><span className={styles.valueIcon}><ShieldCheck size={16} /></span><span><b>Zero double-bookings</b><small>One shared inventory across channels</small></span></div><div><span className={styles.valueIcon}><MessageCircle size={16} /></span><span><b>Happy guests, happier staff</b><small>Service in the language everyone speaks</small></span></div></div><div className={styles.platformTags}><span> iOS</span><span>◉ Android</span><span>हिंदी UI</span></div></div>
+
+        <section className={`${styles.surfaceCard} ${styles.reportFilters}`} aria-labelledby="report-filters-title">
+          <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>REFINE YOUR REPORT</p><h2 id="report-filters-title">Filters</h2></div><button type="button" className={styles.softButton} onClick={() => setReportFilters(emptyReportFilters)}>Reset filters</button></div>
+          <div className={styles.reportPresets}>
+            <span>Stay dates:</span>
+            <button type="button" onClick={() => setDatePreset(1)}>Today</button>
+            <button type="button" onClick={() => setDatePreset(7)}>Last 7 days</button>
+            <button type="button" onClick={() => setDatePreset(30)}>Last 30 days</button>
+            <button type="button" onClick={() => setDatePreset(null)}>All dates</button>
+          </div>
+          <div className={styles.reportFilterGrid}>
+            <label className={styles.field}>From date<input type="date" value={reportFilters.startDate} onChange={(event) => setReportFilters((current) => ({ ...current, startDate: event.target.value }))} /></label>
+            <label className={styles.field}>To date<input type="date" value={reportFilters.endDate} onChange={(event) => setReportFilters((current) => ({ ...current, endDate: event.target.value }))} /></label>
+            <label className={styles.field}>Room<select value={reportFilters.roomId} onChange={(event) => setReportFilters((current) => ({ ...current, roomId: event.target.value }))}><option value="">All rooms</option>{roomOptions.map((room) => <option key={room.id} value={room.id}>{room.room_number}</option>)}</select></label>
+            <label className={styles.field}>Room category<select value={reportFilters.category} onChange={(event) => setReportFilters((current) => ({ ...current, category: event.target.value }))}><option value="">All categories</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
+            <label className={styles.field}>Booking status<select value={reportFilters.status} onChange={(event) => setReportFilters((current) => ({ ...current, status: event.target.value }))}><option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="checked_out">Checked out</option><option value="cancelled">Cancelled</option></select></label>
+            <label className={styles.field}>Booking source<select value={reportFilters.source} onChange={(event) => setReportFilters((current) => ({ ...current, source: event.target.value }))}><option value="">All sources</option>{sources.map((source) => <option key={source} value={source}>{source}</option>)}</select></label>
+            <label className={styles.field}>Payment mode<select value={reportFilters.paymentMode} onChange={(event) => setReportFilters((current) => ({ ...current, paymentMode: event.target.value }))}><option value="">All modes</option><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Card">Card</option></select></label>
+            <label className={styles.field}>Guest, phone or booking code<input type="search" value={reportFilters.search} onChange={(event) => setReportFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Search bookings" /></label>
+          </div>
+          <p className={styles.reportNote}>Stay dates include bookings overlapping the selected days; check-out day is excluded. Payments are linked to these bookings, regardless of payment date. A payment-mode filter shows only bookings with that mode.</p>
+          {invalidDates && <p className={styles.reportError} role="alert">The end date must be on or after the start date.</p>}
         </section>
-        <p className={styles.financialDisclaimer}>Demo ledger for product preview only. GST treatment and tax invoices require review by your hotel’s tax professional before production use.</p>
+
+        {report && <>
+          <div className={styles.reportKpis}>
+            <KpiCard icon={<CalendarDays />} label="Matching bookings" value={report.rows.length} detail="Including selected statuses" tone="blue" />
+            <KpiCard icon={<BedDouble />} label="Booked room charges" value={formatReportCurrency(report.roomCharges)} detail="Full amounts incl. cancellations" tone="violet" />
+            <KpiCard icon={<UtensilsCrossed />} label="Linked extras" value={formatReportCurrency(extras)} detail="Food and services incl. tax" tone="amber" />
+            <KpiCard icon={<IndianRupee />} label="Payments received" value={formatReportCurrency(report.received)} detail="Matching linked payments" tone="green" />
+            <KpiCard icon={<IndianRupee />} label="Estimated balance" value={report.estimatedBalance === null ? 'Unavailable' : formatReportCurrency(report.estimatedBalance)} detail="Active bookings; all modes" tone="rose" />
+          </div>
+          <div className={styles.reportGrid}>
+            <section className={styles.surfaceCard}><div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>MATCHING PAYMENTS</p><h2>Payment mode split</h2></div><span className={styles.reportTotal}>{formatReportCurrency(report.received)}</span></div><div className={styles.paymentBars}>{paymentSplit.map(({ mode, amount }) => <div className={styles.paymentBarRow} key={mode}><span className={styles.paymentModeIcon}>{mode === 'UPI' ? <QrCode size={16} /> : mode === 'Cash' ? <Banknote size={16} /> : <CreditCard size={16} />}</span><span>{mode}</span><div className={styles.barTrack}><i style={{ width: `${report.received ? amount / report.received * 100 : 0}%` }} /></div><b>{formatReportCurrency(amount)}</b></div>)}</div><div className={styles.reportFooter}>{report.matchingPayments.length} linked payments</div></section>
+            <section className={styles.surfaceCard}><div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>MATCHING BOOKINGS</p><h2>Booking sources</h2></div><span className={styles.reportTotal}>{report.rows.length} stays</span></div><div className={styles.sourceList}>{bookingSource.length ? bookingSource.map((item) => <div className={styles.sourceRow} key={item.source}><span title={item.source}>{item.source}</span><div className={styles.barTrack}><i style={{ width: `${item.count / report.rows.length * 100}%` }} /></div><b>{item.count}</b><small>{Math.round(item.count / report.rows.length * 100)}%</small></div>) : <p className={styles.reportNote}>No matching bookings.</p>}</div></section>
+          </div>
+          <section className={`${styles.surfaceCard} ${styles.reportResults}`} aria-labelledby="report-results-title">
+            <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>ROOM-WISE DETAILS</p><h2 id="report-results-title">Bookings <span>{report.rows.length} results</span></h2></div><button type="button" className={styles.primaryButton} onClick={downloadFilteredReport}><Download size={16} /> Download filtered CSV</button></div>
+            <p className={styles.reportNote}>Charges are for the full booking, including cancellations, not prorated to the selected dates. Received amounts are not profit or net of refunds. Balances use all linked payments, even when a payment mode is selected.</p>
+            <p className={styles.reportNote}>Actual check-in and check-out times are not recorded. Room categories shown are current, not historical. Cancelled or incomplete bookings have no estimated balance.</p>
+            {(report.unlinkedPayments > 0 || report.unlinkedOrders > 0 || report.estimatedBalance === null) && <p className={styles.reportWarning} role="status">Some balances cannot be verified. Across this hotel, {report.unlinkedPayments} payment(s) and {report.unlinkedOrders} order(s) are not reliably linked to a booking and are excluded from booking totals. Missing or inconsistent payment records also make a balance unavailable.</p>}
+            <div className={styles.reportTableWrap}>
+              <table className={styles.reportTable}>
+                <thead><tr><th scope="col">Room</th><th scope="col">Guest / booking</th><th scope="col">Stay dates</th><th scope="col">Status / source</th><th scope="col">Room charge</th><th scope="col">Extras</th><th scope="col">Matching payments</th><th scope="col">Est. balance</th></tr></thead>
+                <tbody>{report.rows.map(({ reservation, room, extras: rowExtras, matchingPayments, estimatedBalance }) => (
+                  <tr key={reservation.id}>
+                    <td><b>{room ? room.room_number : 'Unavailable'}</b><small>{room?.category ?? 'Room not found'}</small></td>
+                    <td><b>{reservation.guest_name}</b><small>{reservation.guest_phone} · {reservation.booking_code}</small></td>
+                    <td>{formatBookingDate(reservation.check_in)} – {formatBookingDate(reservation.check_out)}{reservation.arrival_time && <small>Expected arrival: {reservation.arrival_time.slice(0, 5)}</small>}</td>
+                    <td>{reservation.status.replace(/_/g, ' ')}<small>{reservation.source}</small></td>
+                    <td>{formatReportCurrency(Number(reservation.total_amount))}</td>
+                    <td>{formatReportCurrency(rowExtras)}</td>
+                    <td>{formatReportCurrency(matchingPayments.reduce((sum, payment) => sum + Number(payment.amount), 0))}</td>
+                    <td>{estimatedBalance === null ? '—' : formatReportCurrency(estimatedBalance)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            {!report.rows.length && <p className={styles.reportEmpty} role="status">No bookings match these filters.</p>}
+          </section>
+          <p className={styles.financialDisclaimer}>This report is based on recorded bookings and linked transactions. It is not a tax invoice or an accounting statement.</p>
+        </>}
       </div>
     )
   }
@@ -1623,11 +1715,11 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       <div className={styles.workspace}>
         <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`}>
           <div className={styles.sidebarLabel}>{t('operations')}</div>
-          <nav id="hotel-navigation" aria-label="Hotel modules">{tabs.map(({ id, label, icon: Icon }) => <button type="button" key={id} onClick={() => { setActiveTab(id); setMobileMenuOpen(false) }} className={`${styles.navItem} ${activeTab === id ? styles.navActive : ''}`} aria-current={activeTab === id ? 'page' : undefined}><Icon size={18} /><span><b>{t(label)}</b></span>{activeTab === id && <ChevronRight size={16} />}</button>)}</nav>
+          <nav id="hotel-navigation" aria-label="Hotel modules">{tabs.map(({ id, label, icon: Icon }) => <button type="button" key={id} onClick={() => { if (id === 'reports') setReportTime(new Date()); setActiveTab(id); setMobileMenuOpen(false) }} className={`${styles.navItem} ${activeTab === id ? styles.navActive : ''}`} aria-current={activeTab === id ? 'page' : undefined}><Icon size={18} /><span><b>{t(label)}</b></span>{activeTab === id && <ChevronRight size={16} />}</button>)}</nav>
           <div className={styles.sidebarBottom}><div className={styles.avatarHotel}>SS</div><div><b>{t(isPrivateWorkspace ? 'owner' : 'admin')}</b><small>{t(isPrivateWorkspace ? 'privateWorkspace' : 'demoWorkspace')}</small></div><ChevronDown size={15} /></div>
           <div className={styles.sidebarTag}><ShieldCheck size={14} /><span>{isPrivateWorkspace ? 'PRIVATE · CLOUD SYNC' : 'DEMO · SAMPLE DATA'}</span></div>
         </aside>
-        <section className={styles.mainWorkspace}>
+        <section className={`${styles.mainWorkspace} ${activeTab === 'reports' && !invoiceRoom && !selectedDrawerRoom ? styles.reportPrintWorkspace : ''}`}>
           <div className={styles.mobileTopbar}><span><Hotel size={17} /> {hotelData.property.name}</span><span className={styles.liveTag}><i /> LIVE</span></div>
           <p className={styles.languageNotice}>{t('translationNotice')}</p>
           {isPrivateWorkspace && loadError ? <div className={styles.connectionWarning} role="alert"><ShieldCheck size={17} /><span><b>Cloud database unavailable</b> · Changes may not have been saved. Do not continue entering records.<details open><summary>Connection details</summary>{loadError}</details><button type="button" onClick={() => window.location.reload()}>Reload saved records</button></span></div> : !isPrivateWorkspace && connection === 'local' && dataLoaded && <div className={styles.connectionWarning} role="status"><ShieldCheck size={17} /><span><b>Browser demo mode</b> · This browser has the interactive sample. Apply the Supabase migration and configure the public URL/key to enable database sync. Do not enter real guest identity information.<details><summary>Connection details</summary>{connectionNote || 'Supabase is unavailable.'}</details></span></div>}
