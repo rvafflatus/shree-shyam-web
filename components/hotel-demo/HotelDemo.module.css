@@ -4141,6 +4141,7 @@
 @media print {
   .workspace {
     display: block;
+    min-height: 0;
   }
   .topbar,
   .sidebar,
@@ -4168,6 +4169,24 @@
   }
   .invoicePaper {
     border: 0;
+    padding: 0;
+  }
+  .invoiceHead {
+    padding-bottom: 12px;
+  }
+  .invoiceGuest {
+    padding: 12px 0;
+  }
+  .invoiceTable th,
+  .invoiceTable td {
+    padding: 6px 5px;
+  }
+  .invoiceTotals {
+    gap: 6px 20px;
+    margin-top: 12px;
+  }
+  .invoiceFoot {
+    margin-top: 14px;
   }
   .mainWorkspace.reportPrintWorkspace {
     display: block !important;
