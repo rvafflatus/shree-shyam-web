@@ -59,9 +59,9 @@ import {
   type ReservationStatus,
   type RoomCategory,
 } from './data'
+import { hotelLanguages, hotelText, isHotelLanguage, type HotelLanguage, type HotelText } from './languages'
 import styles from './HotelDemo.module.css'
 
-type Language = 'hi' | 'en'
 type TabId = 'frontdesk' | 'assistant' | 'guest' | 'channels' | 'reports'
 type ChatMessage = { id: string; from: 'staff' | 'assistant'; text: string; time: string }
 type CheckInValues = {
@@ -160,15 +160,15 @@ function isRoomOccupied(room: HotelRoom) {
   return Boolean(room.current_guest_name) && (room.status === 'occupied' || room.status === 'payment_pending')
 }
 
-function getRoomStatusLabel(status: HotelRoom['status'], language: Language) {
-  const labels: Record<HotelRoom['status'], [string, string]> = {
-    vacant: ['खाली / साफ़', 'Vacant · Clean'],
-    occupied: ['चेक-इन', 'Occupied'],
-    reserved: ['बुक्ड', 'Reserved'],
-    dirty: ['सफ़ाई बाकी', 'Housekeeping'],
-    payment_pending: ['भुगतान बाकी', 'Payment pending'],
+function getRoomStatusLabel(status: HotelRoom['status'], language: HotelLanguage) {
+  const labels: Record<HotelRoom['status'], HotelText> = {
+    vacant: 'vacant',
+    occupied: 'occupied',
+    reserved: 'reserved',
+    dirty: 'housekeeping',
+    payment_pending: 'paymentPending',
   }
-  return labels[status][language === 'hi' ? 0 : 1]
+  return hotelText(language, labels[status])
 }
 
 function getErrorDescription(error: unknown, fallback: string) {
@@ -217,16 +217,36 @@ const initialMessages: ChatMessage[] = [
   },
 ]
 
-const tabs: Array<{ id: TabId; label: string; english: string; icon: typeof Hotel }> = [
-  { id: 'frontdesk', label: 'फ्रंट डेस्क', english: 'Front desk', icon: BedDouble },
-  { id: 'assistant', label: 'WhatsApp AI', english: 'WhatsApp AI', icon: MessageCircle },
-  { id: 'guest', label: 'गेस्ट QR', english: 'Guest QR', icon: QrCode },
-  { id: 'channels', label: 'OTA + बुकिंग', english: 'Channels', icon: RefreshCw },
-  { id: 'reports', label: 'रिपोर्ट्स', english: 'Reports', icon: IndianRupee },
+const tabs: Array<{ id: TabId; label: HotelText; icon: typeof Hotel }> = [
+  { id: 'frontdesk', label: 'frontDesk', icon: BedDouble },
+  { id: 'assistant', label: 'assistant', icon: MessageCircle },
+  { id: 'guest', label: 'guest', icon: QrCode },
+  { id: 'channels', label: 'channels', icon: RefreshCw },
+  { id: 'reports', label: 'reports', icon: IndianRupee },
 ]
 
 const otaNames = ['MakeMyTrip', 'Goibibo', 'Booking.com', 'Airbnb', 'Agoda', 'Expedia', 'Cleartrip', 'EaseMyTrip']
 const subscribeToNothing = () => () => {}
+const languageStorageKey = 'hotel-dashboard-language'
+const languageChangeEvent = 'hotel-dashboard-language-change'
+const subscribeToLanguage = (callback: () => void) => {
+  window.addEventListener('storage', callback)
+  window.addEventListener(languageChangeEvent, callback)
+  return () => {
+    window.removeEventListener('storage', callback)
+    window.removeEventListener(languageChangeEvent, callback)
+  }
+}
+const getLanguageSnapshot = (): HotelLanguage => {
+  try {
+    const saved = localStorage.getItem(languageStorageKey)
+    return isHotelLanguage(saved) ? saved : 'en'
+  } catch (error) {
+    console.error('Unable to read the hotel dashboard language preference.', error)
+    return 'en'
+  }
+}
+const getDefaultLanguage = (): HotelLanguage => 'en'
 const subscribeToDemoSession = (callback: () => void) => {
   window.addEventListener('hotel-demo-session-change', callback)
   return () => window.removeEventListener('hotel-demo-session-change', callback)
@@ -275,7 +295,7 @@ function RoomDrawer({
   reservations: HotelReservation[]
   orders: HotelFoodOrder[]
   payments: HotelPayment[]
-  language: Language
+  language: HotelLanguage
   onClose: () => void
   onCheckIn: (room: HotelRoom, values: CheckInValues) => void
   onPayment: (room: HotelRoom, amount: number, mode: PaymentMode) => void
@@ -283,6 +303,7 @@ function RoomDrawer({
   onCheckout: (room: HotelRoom) => void
   onClean: (room: HotelRoom) => void
 }) {
+  const t = (key: HotelText) => hotelText(language, key)
   const today = localDate()
   const currentBooking = reservations.find(
     (reservation) =>
@@ -341,13 +362,13 @@ function RoomDrawer({
       <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="room-drawer-heading">
         <div className={styles.drawerTop}>
           <div>
-            <p className={styles.eyebrow}>ROOM {room.room_number} · FLOOR {room.floor}</p>
+            <p className={styles.eyebrow}>{t('room')} {room.room_number} · {t('floor')} {room.floor}</p>
             <h2 id="room-drawer-heading">{room.category}</h2>
             <span className={`${styles.statusPill} ${styles[`status_${room.status}`]}`}>
               {getRoomStatusLabel(room.status, language)}
             </span>
           </div>
-          <button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close room details"><X size={19} /></button>
+          <button type="button" className={styles.iconButton} onClick={onClose} aria-label={t('closeRoom')}><X size={19} /></button>
         </div>
 
         {isOccupied ? (
@@ -362,96 +383,96 @@ function RoomDrawer({
             </section>
 
             <section className={styles.folioCard}>
-              <div className={styles.sectionTitle}><FileText size={17} /><h3>Room folio · बिल विवरण</h3></div>
+              <div className={styles.sectionTitle}><FileText size={17} /><h3>{t('roomFolio')}</h3></div>
               <div className={styles.folioLine}><span>Room tariff ({nights} night{nights > 1 ? 's' : ''})</span><strong>{formatCurrency(bookingAmount)}</strong></div>
               <div className={styles.folioLine}><span>Room GST ({Math.round(roomGstRate * 100)}%)</span><span>{formatCurrency(roomGst)}</span></div>
-              <div className={styles.folioLine}><span>Food & dining</span><span>{formatCurrency(foodSubtotal)}</span></div>
+              <div className={styles.folioLine}><span>{t('foodDining')}</span><span>{formatCurrency(foodSubtotal)}</span></div>
               <div className={styles.folioLine}><span>Food GST (5%)</span><span>{formatCurrency(foodTax)}</span></div>
-              <div className={styles.folioLine}><span>Extra services</span><span>{formatCurrency(serviceTotal)}</span></div>
-              <div className={styles.folioLine}><span>Payments received</span><span className={styles.positive}>− {formatCurrency(roomPayments)}</span></div>
-              <div className={`${styles.folioLine} ${styles.folioTotal}`}><strong>Balance due</strong><strong>{formatCurrency(room.pending_amount)}</strong></div>
+              <div className={styles.folioLine}><span>{t('extraServices')}</span><span>{formatCurrency(serviceTotal)}</span></div>
+              <div className={styles.folioLine}><span>{t('paymentsReceived')}</span><span className={styles.positive}>− {formatCurrency(roomPayments)}</span></div>
+              <div className={`${styles.folioLine} ${styles.folioTotal}`}><strong>{t('balanceDue')}</strong><strong>{formatCurrency(room.pending_amount)}</strong></div>
               <p className={styles.mutedNote}>Room GST slab: 12% up to ₹7,500/night, 18% above. Food GST shown separately.</p>
             </section>
 
             <section className={styles.formCard}>
-              <div className={styles.sectionTitle}><IndianRupee size={17} /><h3>Record payment</h3></div>
+              <div className={styles.sectionTitle}><IndianRupee size={17} /><h3>{t('recordPayment')}</h3></div>
               <div className={styles.inlineFields}>
-                <label className={styles.field}>Amount<input type="number" min="1" value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
-                <label className={styles.field}>Mode<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
+                <label className={styles.field}>{t('amount')}<input type="number" min="1" value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
+                <label className={styles.field}>{t('paymentMode')}<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
               </div>
               {paymentMode === 'UPI' && <div className={styles.qrPayment}><QrCode size={36} /><span><b>Demo UPI QR</b><small>Scan experience preview · no real payment</small></span><span className={styles.qrCodePattern}>▦</span></div>}
               <button type="button" className={styles.primaryButton} onClick={() => onPayment(room, paymentAmount, paymentMode)} disabled={paymentAmount <= 0}>
-                <IndianRupee size={16} /> Record {paymentMode} payment
+                <IndianRupee size={16} /> {t('recordPayment')} · {paymentMode}
               </button>
             </section>
 
             <section className={styles.formCard}>
-              <div className={styles.sectionTitle}><Plus size={17} /><h3>Add food / extra service</h3></div>
+              <div className={styles.sectionTitle}><Plus size={17} /><h3>{t('addService')}</h3></div>
               <div className={styles.inlineFields}>
-                <label className={styles.field}>Description<input value={serviceLabel} onChange={(event) => setServiceLabel(event.target.value)} /></label>
-                <label className={styles.field}>Amount<input type="number" min="1" value={serviceAmount} onChange={(event) => setServiceAmount(Number(event.target.value))} /></label>
+                <label className={styles.field}>{t('description')}<input value={serviceLabel} onChange={(event) => setServiceLabel(event.target.value)} /></label>
+                <label className={styles.field}>{t('amount')}<input type="number" min="1" value={serviceAmount} onChange={(event) => setServiceAmount(Number(event.target.value))} /></label>
               </div>
-              <button type="button" className={styles.secondaryButton} onClick={() => onService(room, serviceLabel, serviceAmount)}><Plus size={16} /> Add to room bill</button>
+              <button type="button" className={styles.secondaryButton} onClick={() => onService(room, serviceLabel, serviceAmount)}><Plus size={16} /> {t('addRoomBill')}</button>
             </section>
 
             <section className={styles.formCard}>
-              <div className={styles.sectionTitle}><UtensilsCrossed size={17} /><h3>Room orders</h3></div>
+              <div className={styles.sectionTitle}><UtensilsCrossed size={17} /><h3>{t('roomOrders')}</h3></div>
               {roomOrders.length ? roomOrders.map((order) => (
                 <div className={styles.orderRow} key={order.id}>
                   <span>{order.items_json.map((item) => `${item.quantity}× ${item.name}`).join(', ')}</span>
                   <strong>{formatCurrency(order.total_amount)}</strong>
                 </div>
-              )) : <p className={styles.mutedNote}>No food orders yet.</p>}
+              )) : <p className={styles.mutedNote}>{t('noFoodOrders')}</p>}
               <span className={styles.visuallyHidden}>{formatCurrency(activeOrders)}</span>
             </section>
 
             <div className={styles.drawerActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => onCheckout(room)}>Check-out & invoice</button>
+              <button type="button" className={styles.secondaryButton} onClick={() => onCheckout(room)}>{t('checkoutInvoice')}</button>
             </div>
           </div>
         ) : room.status === 'dirty' ? (
           <div className={styles.emptyDrawer}>
             <span className={styles.cleanIcon}>✦</span>
-            <h3>Housekeeping in progress</h3>
+            <h3>{t('housekeepingProgress')}</h3>
             <p>Room {room.room_number} can be released to the front desk once it is cleaned.</p>
-            <button type="button" className={styles.primaryButton} onClick={() => onClean(room)}><Check size={17} /> Mark room clean & available</button>
+            <button type="button" className={styles.primaryButton} onClick={() => onClean(room)}><Check size={17} /> {t('markClean')}</button>
           </div>
         ) : room.status === 'payment_pending' ? (
           <div className={styles.emptyDrawer}>
             <span className={styles.cleanIcon}><IndianRupee size={21} /></span>
-            <h3>Previous stay balance</h3>
+            <h3>{t('previousBalance')}</h3>
             <p>Room is clear for housekeeping, but {formatCurrency(room.pending_amount)} is still due from the previous stay.</p>
-            <label className={styles.field}>Payment amount<input type="number" min="1" max={room.pending_amount} value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
-            <label className={styles.field}>Payment mode<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
-            <button type="button" className={styles.primaryButton} onClick={() => onPayment(room, paymentAmount, paymentMode)}><IndianRupee size={16} /> Settle previous balance</button>
+            <label className={styles.field}>{t('paymentAmount')}<input type="number" min="1" max={room.pending_amount} value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
+            <label className={styles.field}>{t('paymentMode')}<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
+            <button type="button" className={styles.primaryButton} onClick={() => onPayment(room, paymentAmount, paymentMode)}><IndianRupee size={16} /> {t('settleBalance')}</button>
           </div>
         ) : (
           <form className={styles.drawerBody} onSubmit={submitCheckIn}>
             <div className={styles.infoBanner}><ShieldCheck size={17} /><span>Demo only: use sample guest details, not real identity numbers.</span></div>
             {currentBooking && (
-              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>Reservation {currentBooking.booking_code} · {currentBooking.source} · {formatBookingDate(currentBooking.check_in)} – {formatBookingDate(currentBooking.check_out)}</span></div>
+              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>{t('reservation')} {currentBooking.booking_code} · {currentBooking.source} · {formatBookingDate(currentBooking.check_in)} – {formatBookingDate(currentBooking.check_out)}</span></div>
             )}
             {!currentBooking && upcomingBooking && (
-              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>Upcoming · {upcomingBooking.guest_name} · {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</span></div>
+              <div className={styles.reservationBanner}><CalendarDays size={17} /><span>{t('upcoming')} · {upcomingBooking.guest_name} · {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</span></div>
             )}
-            <div className={styles.sectionTitle}><Users size={17} /><h3>{currentBooking ? 'Reservation check-in' : 'New walk-in / reservation'}</h3></div>
-            <label className={styles.field}>Guest name<input required value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="e.g. Ananya Mehta" /></label>
-            <label className={styles.field}>Phone number<input required inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98xxx xxxxx" /></label>
+            <div className={styles.sectionTitle}><Users size={17} /><h3>{t(currentBooking ? 'reservationCheckin' : 'walkIn')}</h3></div>
+            <label className={styles.field}>{t('guestName')}<input required value={guestName} onChange={(event) => setGuestName(event.target.value)} placeholder="e.g. Ananya Mehta" /></label>
+            <label className={styles.field}>{t('phoneNumber')}<input required inputMode="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+91 98xxx xxxxx" /></label>
             <div className={styles.inlineFields}>
-              <label className={styles.field}>ID proof<select value={idType} onChange={(event) => setIdType(event.target.value)}><option>Aadhaar</option><option>Passport</option><option>Driving Licence</option></select></label>
-              <label className={styles.field}>ID number<input value={idNumber} onChange={(event) => setIdNumber(event.target.value)} placeholder="Demo value only" /></label>
+              <label className={styles.field}>{t('idProof')}<select value={idType} onChange={(event) => setIdType(event.target.value)}><option>Aadhaar</option><option>Passport</option><option>Driving Licence</option></select></label>
+              <label className={styles.field}>{t('idNumber')}<input value={idNumber} onChange={(event) => setIdNumber(event.target.value)} placeholder="Demo value only" /></label>
             </div>
             <div className={styles.inlineFields}>
-              <label className={styles.field}>Adults<input type="number" min="1" max="8" value={adults} onChange={(event) => setAdults(Number(event.target.value))} /></label>
-              <label className={styles.field}>Children<input type="number" min="0" max="8" value={children} onChange={(event) => setChildren(Number(event.target.value))} /></label>
+              <label className={styles.field}>{t('adults')}<input type="number" min="1" max="8" value={adults} onChange={(event) => setAdults(Number(event.target.value))} /></label>
+              <label className={styles.field}>{t('children')}<input type="number" min="0" max="8" value={children} onChange={(event) => setChildren(Number(event.target.value))} /></label>
             </div>
             <div className={styles.inlineFields}>
-              <label className={styles.field}>Nights<input type="number" min="1" max="90" value={nights} onChange={(event) => setNights(Number(event.target.value))} /></label>
-              <label className={styles.field}>Room rate / night<input type="number" min="1" value={rate} onChange={(event) => setRate(Number(event.target.value))} /></label>
+              <label className={styles.field}>{t('nights')}<input type="number" min="1" max="90" value={nights} onChange={(event) => setNights(Number(event.target.value))} /></label>
+              <label className={styles.field}>{t('roomRate')}<input type="number" min="1" value={rate} onChange={(event) => setRate(Number(event.target.value))} /></label>
             </div>
-            <label className={styles.field}>Advance payment<input type="number" min="0" value={advance} onChange={(event) => setAdvance(Number(event.target.value))} /></label>
-            <div className={styles.totalPreview}><span>Estimated total incl. GST</span><strong>{formatCurrency(bookingAmount + roomGst)}</strong></div>
-            <button type="submit" className={styles.primaryButton}><Check size={16} /> Confirm check-in</button>
+            <label className={styles.field}>{t('advance')}<input type="number" min="0" value={advance} onChange={(event) => setAdvance(Number(event.target.value))} /></label>
+            <div className={styles.totalPreview}><span>{t('estimatedTotal')}</span><strong>{formatCurrency(bookingAmount + roomGst)}</strong></div>
+            <button type="submit" className={styles.primaryButton}><Check size={16} /> {t('confirmCheckin')}</button>
           </form>
         )}
       </aside>
@@ -461,7 +482,8 @@ function RoomDrawer({
 
 export default function HotelDemo({ propertyId: workspacePropertyId }: { propertyId?: string } = {}) {
   const router = useRouter()
-  const [language, setLanguage] = useState<Language>('hi')
+  const language = useSyncExternalStore(subscribeToLanguage, getLanguageSnapshot, getDefaultLanguage)
+  const [languageError, setLanguageError] = useState('')
   const isHydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false)
   const isDemoUnlockedSession = useSyncExternalStore(subscribeToDemoSession, isDemoUnlocked, () => false)
   const isPrivateWorkspace = Boolean(workspacePropertyId)
@@ -495,8 +517,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   const [channelRates, setChannelRates] = useState(4800)
   const [bookingForm, setBookingForm] = useState({ checkIn: localDate(1), checkOut: localDate(2), category: 'Standard' as RoomCategory, name: '', phone: '', guests: 2 })
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const lang = language
-  const t = (english: string, hindi: string) => lang === 'hi' ? hindi : english
+  const t = (key: HotelText) => hotelText(language, key)
   const bookingCategories = Array.from(new Set(hotelData.rooms.map((room) => room.category)))
   const bookingCategory = bookingCategories.includes(bookingForm.category)
     ? bookingForm.category
@@ -510,13 +531,17 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     }, 4200)
   }, [])
 
-  useEffect(() => {
+  function changeLanguage(value: string) {
+    if (!isHotelLanguage(value)) return
     try {
-      localStorage.setItem('hotel-demo-language', language)
+      localStorage.setItem(languageStorageKey, value)
+      window.dispatchEvent(new Event(languageChangeEvent))
+      setLanguageError('')
     } catch (error) {
-      console.error('Unable to persist hotel demo language preference.', error)
+      console.error('Unable to save the hotel dashboard language preference.', error)
+      setLanguageError('Unable to save your language preference in this browser.')
     }
-  }, [language])
+  }
 
   useEffect(() => {
     if (!isUnlocked) return
@@ -639,6 +664,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }, [isPrivateWorkspace, pendingSaves])
 
   const occupiedCount = hotelData.rooms.filter(isRoomOccupied).length
+  const occupancyPercent = hotelData.rooms.length ? Math.round(occupiedCount / hotelData.rooms.length * 100) : 0
   const availableCount = hotelData.rooms.filter((room) =>
     isRoomAvailableForDates(room, hotelData.reservations, localDate(), addBookingDays(localDate(), 1)),
   ).length
@@ -1251,7 +1277,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         <div className={styles.pinCard}>
           <div className={styles.hotelMark}><Hotel size={25} /></div>
           <p className={styles.eyebrow}>SHREE SHYAM · HOTEL PMS</p>
-          <h1>होटल का सॉफ्टवेयर<br />आपकी अपनी भाषा में</h1>
+          <h1>Hotel management,<br />made simpler</h1>
           <p className={styles.pinDescription}>A calmer front desk starts here. Enter your demo PIN to explore.</p>
           <div className={`${styles.pinDots} ${pinError ? styles.shake : ''}`} aria-label={`${pin.length} of 4 digits entered`}>
             {[0, 1, 2, 3].map((index) => <span key={index} className={pin.length > index ? styles.pinDotFilled : ''} />)}
@@ -1312,27 +1338,33 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       <div className={styles.tabContent}>
         <section className={styles.welcomePanel}>
           <div className={styles.welcomeCopy}>
-            <span className={styles.welcomeKicker}><Sparkles size={14} /> NAMASTE, TEAM</span>
-            <h1>सब कुछ ठीक चल रहा है?</h1>
-            <p>Today at {hotelData.property.city} · आपका फ्रंट डेस्क एक नज़र में</p>
+            <span className={styles.welcomeKicker}><Sparkles size={14} /> {t('welcomeKicker')}</span>
+            <h1>{t('welcome')} <span>{hotelData.property.name}</span></h1>
+            <p>{t('welcomeDescription')}</p>
+            <div className={styles.welcomeToday}><CalendarDays size={15} /><span>{new Date().toLocaleDateString(`${language}-IN`, { weekday: 'long', day: 'numeric', month: 'long' })} · {hotelData.property.city}</span></div>
           </div>
-          <div className={styles.welcomeToday}><CalendarDays size={17} /><span>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
-          <div className={styles.welcomeOrnament}>श्री</div>
+          <div className={styles.welcomeMetric}>
+            <div className={styles.welcomeMetricHeading}><span>{t('occupancy')}</span><BedDouble size={18} /></div>
+            <strong>{occupancyPercent}<small>%</small></strong>
+            <span>{occupiedCount} / {hotelData.rooms.length} {t('occupiedRooms')}</span>
+            <div className={styles.welcomeProgress} role="progressbar" aria-label={t('occupancy')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={occupancyPercent}><span style={{ width: `${occupancyPercent}%` }} /></div>
+          </div>
+          <div className={styles.welcomeOrnament} aria-hidden="true">श्री</div>
         </section>
         <section className={styles.kpiGrid} aria-label="Hotel performance indicators">
-          <KpiCard icon={<BedDouble />} label={t('Total rooms', 'कुल कमरे')} value={hotelData.rooms.length} detail="101—112" tone="blue" />
-          <KpiCard icon={<Users />} label={t('Occupied', 'भरे हुए')} value={occupiedCount} detail={`${Math.round(occupiedCount / hotelData.rooms.length * 100)}% occupancy`} tone="violet" />
-          <KpiCard icon={<CheckCircle2 />} label={t('Available', 'खाली')} value={availableCount} detail="Clean & ready" tone="green" />
-          <KpiCard icon={<CalendarDays />} label={t("Today's check-ins", 'आज के चेक-इन')} value={todayCheckIns} detail="Expected arrivals" tone="amber" />
-          <KpiCard icon={<IndianRupee />} label={t('Pending dues', 'बाकी भुगतान')} value={formatCurrency(pendingDues)} detail="Across active rooms" tone="rose" />
-          <KpiCard icon={<ArrowUpRight />} label={t("Today's revenue", 'आज की कमाई')} value={formatCurrency(todayRevenue)} detail="Payments recorded" tone="teal" />
+          <KpiCard icon={<BedDouble />} label={t('totalRooms')} value={hotelData.rooms.length} detail={t('inventory')} tone="blue" />
+          <KpiCard icon={<Users />} label={t('occupied')} value={occupiedCount} detail={`${occupancyPercent}% ${t('occupancy')}`} tone="violet" />
+          <KpiCard icon={<CheckCircle2 />} label={t('available')} value={availableCount} detail={t('cleanReady')} tone="green" />
+          <KpiCard icon={<CalendarDays />} label={t('checkIns')} value={todayCheckIns} detail={t('expectedArrivals')} tone="amber" />
+          <KpiCard icon={<IndianRupee />} label={t('pendingDues')} value={formatCurrency(pendingDues)} detail={t('activeRooms')} tone="rose" />
+          <KpiCard icon={<ArrowUpRight />} label={t('revenue')} value={formatCurrency(todayRevenue)} detail={t('recordedPayments')} tone="teal" />
         </section>
 
         <div className={styles.frontDeskGrid}>
           <section className={styles.surfaceCard}>
             <div className={styles.surfaceHeader}>
-              <div><p className={styles.eyebrow}>LIVE INVENTORY</p><h2>Room board <span>कमरों की स्थिति</span></h2></div>
-              <button className={styles.softButton} type="button" onClick={simulateOtaBooking}><BellRing size={16} /> Simulate OTA booking</button>
+              <div><p className={styles.eyebrow}>{t('liveInventory')}</p><h2>{t('roomBoard')}</h2></div>
+              <button className={styles.softButton} type="button" onClick={simulateOtaBooking}><BellRing size={16} /> {t('simulateOta')}</button>
             </div>
             <div className={styles.roomLegend}>
               {(['vacant', 'occupied', 'reserved', 'dirty', 'payment_pending'] as const).map((status) => (
@@ -1353,36 +1385,36 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
                 : upcomingBooking
                   ? `${upcomingBooking.guest_name} · ${formatBookingDate(upcomingBooking.check_in)} – ${formatBookingDate(upcomingBooking.check_out)}`
                   : room.status === 'reserved'
-                    ? 'Upcoming guest'
-                    : 'Ready to welcome'
+                    ? t('upcomingGuest')
+                    : t('readyWelcome')
               return (
                 <button key={room.id} type="button" className={`${styles.roomTile} ${styles[`tile_${displayStatus}`]}`} onClick={() => setRoomDrawerId(room.id)}>
-                  <div className={styles.roomTileTop}><span>ROOM</span><span className={styles.roomNumber}>{room.room_number}</span></div>
+                  <div className={styles.roomTileTop}><span>{t('room')}</span><span className={styles.roomNumber}>{room.room_number}</span></div>
                   <p>{room.category === 'Luxury Suite' ? 'Suite' : room.category}</p>
                   <strong>{guestLabel}</strong>
-                  {upcomingBooking && !isRoomOccupied(room) && <small className={styles.roomReservationDate}>Booked {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</small>}
+                  {upcomingBooking && !isRoomOccupied(room) && <small className={styles.roomReservationDate}>{t('booked')} {formatBookingDate(upcomingBooking.check_in)} – {formatBookingDate(upcomingBooking.check_out)}</small>}
                   <span className={`${styles.statusPill} ${styles[`status_${displayStatus}`]}`}>{getRoomStatusLabel(displayStatus, language)}</span>
-                  {room.pending_amount > 0 && <span className={styles.tileDue}>{formatCurrency(room.pending_amount)} due</span>}
+                  {room.pending_amount > 0 && <span className={styles.tileDue}>{formatCurrency(room.pending_amount)} {t('due')}</span>}
                 </button>
               )
             })}
             </div>
             <div className={styles.roomSummary}>
-              <span><b>{statusCounts.occupied ?? 0}</b> occupied</span>
-              <span><b>{statusCounts.payment_pending ?? 0}</b> payment pending</span>
-              <span><b>{statusCounts.reserved ?? 0}</b> reserved</span>
-              <span><b>{statusCounts.dirty ?? 0}</b> housekeeping</span>
+              <span><b>{statusCounts.occupied ?? 0}</b> {t('occupied')}</span>
+              <span><b>{statusCounts.payment_pending ?? 0}</b> {t('paymentPending')}</span>
+              <span><b>{statusCounts.reserved ?? 0}</b> {t('reserved')}</span>
+              <span><b>{statusCounts.dirty ?? 0}</b> {t('housekeeping')}</span>
             </div>
           </section>
           <aside className={styles.deskAside}>
             <section className={styles.surfaceCard}>
-              <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>TODAY AT A GLANCE</p><h2>आज का हाल</h2></div><span className={styles.liveTag}><i /> LIVE</span></div>
-              <div className={styles.deskStat}><span className={styles.statIconBlue}><ArrowDownRight size={17} /></span><span><b>{todayCheckIns} arrivals</b><small>Check-ins expected today</small></span><ChevronRight size={16} /></div>
-              <div className={styles.deskStat}><span className={styles.statIconRose}><IndianRupee size={17} /></span><span><b>{formatCurrency(pendingDues)} to collect</b><small>Room folio balances</small></span><ChevronRight size={16} /></div>
-              <div className={styles.deskStat}><span className={styles.statIconGreen}><BedDouble size={17} /></span><span><b>{availableCount} rooms ready</b><small>Inspected & guest-ready</small></span><ChevronRight size={16} /></div>
+              <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>{t('todayAtGlance')}</p><h2>{t('todayOverview')}</h2></div><span className={styles.liveTag}><i /> LIVE</span></div>
+              <div className={styles.deskStat}><span className={styles.statIconBlue}><ArrowDownRight size={17} /></span><span><b>{todayCheckIns} {t('arrivals')}</b><small>{t('todayExpected')}</small></span><ChevronRight size={16} /></div>
+              <div className={styles.deskStat}><span className={styles.statIconRose}><IndianRupee size={17} /></span><span><b>{formatCurrency(pendingDues)} {t('toCollect')}</b><small>{t('roomBalances')}</small></span><ChevronRight size={16} /></div>
+              <div className={styles.deskStat}><span className={styles.statIconGreen}><BedDouble size={17} /></span><span><b>{availableCount} {t('roomsReady')}</b><small>{t('guestReady')}</small></span><ChevronRight size={16} /></div>
             </section>
-            <section className={styles.helpPanel}><span className={styles.helpIcon}><Sparkles size={17} /></span><div><b>बस पूछिए, जवाब मिलेगा</b><p>अपने होटल का live data Hindi में पूछें।</p><button type="button" onClick={() => setActiveTab('assistant')}>Try WhatsApp AI <ChevronRight size={14} /></button></div></section>
-            <div className={styles.safetyNote}><ShieldCheck size={16} /><span>{isPrivateWorkspace ? 'Private resort records · guest details are stored in your secured workspace.' : 'Demo data only · कृपया असली guest ID details न डालें।'}</span></div>
+            <section className={styles.helpPanel}><span className={styles.helpIcon}><Sparkles size={17} /></span><div><b>{t('askAssistant')}</b><p>{t('assistantDescription')}</p><button type="button" onClick={() => setActiveTab('assistant')}>{t('tryAssistant')} <ChevronRight size={14} /></button></div></section>
+            <div className={styles.safetyNote}><ShieldCheck size={16} /><span>{t(isPrivateWorkspace ? 'privateNote' : 'demoNote')}</span></div>
           </aside>
         </div>
       </div>
@@ -1399,7 +1431,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     ]
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="VERNACULAR HOTEL AI" title="बात कीजिए, जवाब पाइए" subtitle="Your hotel data, in the language your team already speaks." />
+        <SectionIntro eyebrow="HOTEL ASSISTANT DEMO" title="Ask about your hotel" subtitle="Explore a preview of your hotel data." />
         <div className={styles.assistantLayout}>
           <section className={styles.chatPhone}>
             <header className={styles.chatHeader}>
@@ -1453,7 +1485,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     const kitchenOrders = hotelData.orders.filter((order) => order.status !== 'Service')
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="GUEST EXPERIENCE · QR PORTAL" title="एक scan में check-in और खाना" subtitle="A guest-friendly mobile flow that talks to your front desk and kitchen in real time." />
+        <SectionIntro eyebrow="GUEST EXPERIENCE · QR PORTAL" title="Check-in and dining in one place" subtitle="A guest-friendly mobile flow that talks to your front desk and kitchen in real time." />
         <div className={styles.guestSplit}>
           <section className={styles.guestPhoneFrame}>
             <div className={styles.phoneNotch} />
@@ -1506,7 +1538,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       .sort((a, b) => a.check_in.localeCompare(b.check_in))
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="CONNECTED DISTRIBUTION" title="एक rate, हर channel पर" subtitle="Keep inventory in sync and give guests a direct way to book without commission." />
+        <SectionIntro eyebrow="CONNECTED DISTRIBUTION" title="A view of every channel" subtitle="Keep inventory in sync and give guests a direct way to book without commission." />
         <section className={styles.channelHero}><div><span className={styles.liveTag}><i /> CHANNEL MANAGER</span><h2>सभी channels, एक साथ</h2><p>One live room pool · consistent rates · fewer double bookings.</p></div><div className={styles.channelHeroMetric}><b>{availableRoomsForDates.length}</b><span>rooms available for {formatBookingDate(bookingForm.checkIn)}</span></div><div className={styles.channelHeroPattern}>↗</div></section>
         <section className={styles.surfaceCard}>
         <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>DEMO CHANNEL STATES</p><h2>OTA sync board <span>रियल-टाइम इन्वेंट्री preview</span></h2></div><span className={styles.syncStatus}><CheckCircle2 size={15} /> Demo sync ready</span></div>
@@ -1555,7 +1587,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     const totalBookings = Math.max(bookingSource.reduce((sum, item) => sum + item.count, 0), 1)
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="OWNER VIEW · NIGHT AUDIT" title="हर रुपये का हिसाब" subtitle="A clear daily close: room income, food sales, collection modes and booking mix." />
+        <SectionIntro eyebrow="OWNER VIEW · NIGHT AUDIT" title="Your daily financial overview" subtitle="A clear daily close: room income, food sales, collection modes and booking mix." />
         <div className={styles.reportTopline}><div><span className={styles.eyebrow}>DAY-END SUMMARY</span><h2>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2><p>Live totals from demo payments, room folios and orders</p></div><div className={styles.reportActions}><button type="button" className={styles.secondaryButton} onClick={() => window.print()}><Printer size={16} /> Print audit</button><button type="button" className={styles.primaryButton} onClick={downloadNightAudit}><Download size={16} /> Download CSV</button></div></div>
         <div className={styles.reportKpis}><KpiCard icon={<IndianRupee />} label="Room collections" value={formatCurrency(roomRevenue)} detail="Payments recorded" tone="blue" /><KpiCard icon={<UtensilsCrossed />} label="Food sales" value={formatCurrency(foodRevenue)} detail="Before GST" tone="amber" /><KpiCard icon={<BedDouble />} label="Occupancy" value={`${Math.round(occupiedCount / hotelData.rooms.length * 100)}%`} detail={`${occupiedCount} of ${hotelData.rooms.length} rooms`} tone="green" /><KpiCard icon={<IndianRupee />} label="Total dues" value={formatCurrency(pendingDues)} detail="Outstanding balance" tone="rose" /></div>
         <div className={styles.reportGrid}>
@@ -1575,30 +1607,32 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   if (!isUnlocked) return renderPinGate()
 
   return (
-    <main className={styles.appShell}>
+    <main className={styles.appShell} lang={language}>
       <header className={styles.topbar}>
-        <div className={styles.brandLockup}><span className={styles.brandSymbol}><Hotel size={20} /></span><span><strong>SHREE SHYAM</strong><small>HERITAGE & SUITES</small></span></div>
+        <div className={styles.brandLockup}><span className={styles.brandSymbol}><Hotel size={20} /></span><span><strong>SHREE SHYAM</strong><small>HOTEL MANAGEMENT</small></span></div>
         <div className={styles.topbarCenter}><span className={styles.propertyDot} /><span>{hotelData.property.name}</span><ChevronDown size={14} /></div>
         <div className={styles.headerActions}>
           <span className={`${styles.connectionBadge} ${connection === 'live' ? styles.connectionLive : connection === 'local' ? styles.connectionLocal : ''}`} title={connectionNote}><i />{pendingSaves > 0 ? 'Saving to cloud…' : connection === 'live' ? 'Supabase live' : connection === 'local' ? (isPrivateWorkspace ? 'Cloud unavailable' : 'Browser demo') : 'Connecting'}</span>
-          <button type="button" className={styles.languageToggle} onClick={() => setLanguage((current) => current === 'hi' ? 'en' : 'hi')} aria-label="Switch language"><Languages size={16} /><span>{language === 'hi' ? 'हिंदी' : 'English'}</span><b>↔</b>{language === 'hi' ? 'EN' : 'हि'}</button>
-          {!isPrivateWorkspace && <button type="button" className={styles.otaHeaderButton} onClick={simulateOtaBooking} aria-label="Simulate OTA booking"><BellRing size={16} /><span>Simulate OTA booking</span></button>}
-          {!isPrivateWorkspace && <button type="button" className={styles.resetButton} onClick={resetDemo} aria-label="Reset demo data"><RefreshCw size={15} /><span>Reset</span></button>}
-          <button type="button" className={styles.lockButton} onClick={() => void lockDemo()} aria-label={isPrivateWorkspace ? 'Sign out' : 'Lock demo'}><LogOut size={15} /><span>{isPrivateWorkspace ? 'Sign out' : 'Lock demo'}</span></button>
-          <button type="button" className={styles.mobileMenuButton} onClick={() => setMobileMenuOpen((current) => !current)} aria-label="Toggle menu"><Menu size={19} /></button>
+          <label className={styles.languageToggle}><Languages size={16} aria-hidden="true" /><select aria-label={t('selectLanguage')} value={language} onChange={(event) => changeLanguage(event.target.value)}>{Object.entries(hotelLanguages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
+          {!isPrivateWorkspace && <button type="button" className={styles.otaHeaderButton} onClick={simulateOtaBooking} aria-label={t('simulateOta')}><BellRing size={16} /><span>{t('simulateOta')}</span></button>}
+          {!isPrivateWorkspace && <button type="button" className={styles.resetButton} onClick={resetDemo} aria-label={t('reset')}><RefreshCw size={15} /><span>{t('reset')}</span></button>}
+          <button type="button" className={styles.lockButton} onClick={() => void lockDemo()} aria-label={t(isPrivateWorkspace ? 'signOut' : 'lockDemo')}><LogOut size={15} /><span>{t(isPrivateWorkspace ? 'signOut' : 'lockDemo')}</span></button>
+          <button type="button" className={styles.mobileMenuButton} onClick={() => setMobileMenuOpen((current) => !current)} aria-label="Toggle menu" aria-expanded={mobileMenuOpen} aria-controls="hotel-navigation"><Menu size={19} /></button>
         </div>
       </header>
       <div className={styles.workspace}>
         <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`}>
-          <div className={styles.sidebarLabel}>HOTEL OPERATIONS</div>
-          <nav aria-label="Hotel demo modules">{tabs.map(({ id, label, english, icon: Icon }) => <button type="button" key={id} onClick={() => { setActiveTab(id); setMobileMenuOpen(false) }} className={`${styles.navItem} ${activeTab === id ? styles.navActive : ''}`}><Icon size={18} /><span><b>{language === 'hi' ? label : english}</b><small>{language === 'hi' ? english : label}</small></span>{activeTab === id && <ChevronRight size={16} />}</button>)}</nav>
-          <div className={styles.sidebarBottom}><div className={styles.avatarHotel}>SS</div><div><b>{isPrivateWorkspace ? 'Resort Owner' : 'Front Desk Admin'}</b><small>{isPrivateWorkspace ? 'Private workspace' : 'Demo workspace'}</small></div><ChevronDown size={15} /></div>
+          <div className={styles.sidebarLabel}>{t('operations')}</div>
+          <nav id="hotel-navigation" aria-label="Hotel modules">{tabs.map(({ id, label, icon: Icon }) => <button type="button" key={id} onClick={() => { setActiveTab(id); setMobileMenuOpen(false) }} className={`${styles.navItem} ${activeTab === id ? styles.navActive : ''}`} aria-current={activeTab === id ? 'page' : undefined}><Icon size={18} /><span><b>{t(label)}</b></span>{activeTab === id && <ChevronRight size={16} />}</button>)}</nav>
+          <div className={styles.sidebarBottom}><div className={styles.avatarHotel}>SS</div><div><b>{t(isPrivateWorkspace ? 'owner' : 'admin')}</b><small>{t(isPrivateWorkspace ? 'privateWorkspace' : 'demoWorkspace')}</small></div><ChevronDown size={15} /></div>
           <div className={styles.sidebarTag}><ShieldCheck size={14} /><span>{isPrivateWorkspace ? 'PRIVATE · CLOUD SYNC' : 'DEMO · SAMPLE DATA'}</span></div>
         </aside>
         <section className={styles.mainWorkspace}>
           <div className={styles.mobileTopbar}><span><Hotel size={17} /> {hotelData.property.name}</span><span className={styles.liveTag}><i /> LIVE</span></div>
+          <p className={styles.languageNotice}>{t('translationNotice')}</p>
           {isPrivateWorkspace && loadError ? <div className={styles.connectionWarning} role="alert"><ShieldCheck size={17} /><span><b>Cloud database unavailable</b> · Changes may not have been saved. Do not continue entering records.<details open><summary>Connection details</summary>{loadError}</details><button type="button" onClick={() => window.location.reload()}>Reload saved records</button></span></div> : !isPrivateWorkspace && connection === 'local' && dataLoaded && <div className={styles.connectionWarning} role="status"><ShieldCheck size={17} /><span><b>Browser demo mode</b> · This browser has the interactive sample. Apply the Supabase migration and configure the public URL/key to enable database sync. Do not enter real guest identity information.<details><summary>Connection details</summary>{connectionNote || 'Supabase is unavailable.'}</details></span></div>}
-          {!dataLoaded ? <div className={styles.loadingState}><span className={styles.spinner} /><b>{t('Preparing your hotel demo…', 'आपका होटल डेमो तैयार हो रहा है…')}</b><small>{t('Loading sample rooms and reservations', 'कमरे और बुकिंग लोड हो रहे हैं')}</small></div> : (
+          {languageError && <p className={styles.connectionWarning} role="alert">{languageError}</p>}
+          {!dataLoaded ? <div className={styles.loadingState}><span className={styles.spinner} /><b>{t('loading')}</b><small>{t('loadingDetails')}</small></div> : (
             !loadError && <>
               {activeTab === 'frontdesk' && renderFrontDesk()}
               {activeTab === 'assistant' && renderAssistant()}
@@ -1616,7 +1650,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
               <a href="/shree-shyam-goshala">Goshala</a>
               <a href="/goshala?demo=1">Goshala Management Demo</a>
             </nav>
-            <span>होटल का सॉफ्टवेयर आपकी अपनी भाषा में <Sparkles size={13} /></span>
+            <span>Hotel management made simpler <Sparkles size={13} /></span>
           </footer>
         </section>
       </div>

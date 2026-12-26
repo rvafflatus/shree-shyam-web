@@ -39,6 +39,8 @@ Apply these migrations in order: `supabase/migrations/20261208_hotel_pms_demo.sq
 
 On first sign-in, owners complete a private hotel setup form with property details, operating times, and their actual room inventory. The setup saves the profile and room rows together and does not copy the public demo's sample inventory. The current invoice is explicitly a preview, not a tax document, so do not use it as an official GST invoice.
 
+The hotel dashboard language selector offers English, Hindi, Gujarati, and Bengali. English is the default; the selected language is saved in the current browser, not in the hotel account. The front desk overview and navigation are translated, while some forms, other screens, messages, and assistant responses are not yet translated.
+
 ## Goshala Management
 
 The public Goshala information page is at `/shree-shyam-goshala`; its demo software link opens `/goshala/login`. Registration at `/goshala/register` creates a private owner workspace; the protected `/goshala` dashboard resolves the signed-in owner's membership and tenant. Apply `supabase/migrations/20261217120000_create_goshala_management.sql` to enable Goshala accounts, tenant-scoped cattle, inventory, staff, attendance, donations and expenses with row-level security. Add `/goshala` and `/reset-password` (and local equivalents) to Supabase Auth's allowed redirect URLs.

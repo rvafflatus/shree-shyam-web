@@ -1,8 +1,8 @@
 .appShell {
-  --ink: #20342f;
-  --muted: #7a8781;
-  --line: #e7e9e3;
-  --canvas: #f5f6f2;
+  --ink: #203a34;
+  --muted: #70827a;
+  --line: #e4ebe5;
+  --canvas: #f4f6f2;
   --paper: #fff;
   --forest: #174e42;
   --gold: #c49349;
@@ -227,8 +227,9 @@
   justify-content: space-between;
   gap: 20px;
   padding: 0 28px;
-  border-bottom: 1px solid #e8e9e4;
-  background: rgba(255,255,255,.94);
+  border-bottom: 1px solid #e5ece6;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 4px 18px rgba(32, 63, 49, .035);
   backdrop-filter: blur(14px);
 }
 
@@ -243,8 +244,8 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  color: #986e33;
-  background: #f8f2e7;
+  color: #f3d9a8;
+  background: #204e40;
 }
 
 .brandLockup strong,
@@ -356,8 +357,20 @@
   background: #f5f8f5;
 }
 
-.languageToggle b {
-  color: #a4aca5;
+.languageToggle select {
+  max-width: 92px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.languageToggle select:focus-visible {
+  outline: 2px solid #d59d48;
+  outline-offset: 3px;
 }
 
 .otaHeaderButton {
@@ -435,6 +448,13 @@
   cursor: pointer;
 }
 
+.languageNotice {
+  margin: 0 0 12px;
+  color: #526a5b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .workspace {
   display: grid;
   min-height: calc(100vh - 68px);
@@ -448,13 +468,14 @@
   height: calc(100vh - 68px);
   flex-direction: column;
   padding: 26px 15px 18px;
-  border-right: 1px solid #e7e9e3;
-  background: #fff;
+  border-right: 1px solid #173b32;
+  color: #dcebe3;
+  background: linear-gradient(180deg, #183d33 0%, #102e27 100%);
 }
 
 .sidebarLabel {
   margin: 2px 11px 14px;
-  color: #9ca69e;
+  color: #a4c1b2;
   font-size: 8px;
   font-weight: 800;
   letter-spacing: .15em;
@@ -473,7 +494,7 @@
   padding: 8px 11px;
   border: 0;
   border-radius: 11px;
-  color: #849089;
+  color: #a6c1b3;
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -481,8 +502,8 @@
 }
 
 .navItem:hover {
-  color: #35574a;
-  background: #f4f7f3;
+  color: #fff;
+  background: rgba(255,255,255,.08);
 }
 
 .navItem > span {
@@ -496,24 +517,31 @@
 }
 
 .navItem b {
-  color: #47574e;
+  color: #e2eee7;
   font-size: 11px;
 }
 
 .navItem small {
   margin-top: 3px;
-  color: #a0aaa3;
+  color: #a7c0b3;
   font-size: 9px;
 }
 
 .navActive {
-  color: #245c4b;
-  background: #edf5ef;
+  color: #f5d69c;
+  background: rgba(255,255,255,.13);
+  box-shadow: inset 3px 0 #e7be78;
 }
 
 .navActive b,
 .navActive > svg:last-child {
-  color: #1f604c;
+  color: #fff;
+}
+
+.appShell button:focus-visible,
+.appShell a:focus-visible {
+  outline: 3px solid #d59d48;
+  outline-offset: 3px;
 }
 
 .sidebarBottom {
@@ -522,7 +550,7 @@
   gap: 9px;
   margin-top: auto;
   padding: 12px 4px;
-  border-top: 1px solid #edf0eb;
+  border-top: 1px solid rgba(255,255,255,.13);
 }
 
 .avatarHotel {
@@ -552,7 +580,7 @@
 
 .sidebarBottom small {
   margin-top: 4px;
-  color: #969f98;
+  color: #adc5b8;
   font-size: 9px;
 }
 
@@ -562,20 +590,21 @@
   gap: 7px;
   padding: 9px;
   border-radius: 8px;
-  color: #88948b;
-  background: #f6f7f3;
+  color: #c3d6c9;
+  background: rgba(255,255,255,.07);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: .09em;
 }
 
 .sidebarTag svg {
-  color: #4a9a70;
+  color: #9ed5aa;
 }
 
 .mainWorkspace {
   min-width: 0;
-  padding: 26px clamp(18px, 3vw, 43px) 0;
+  padding: 28px clamp(18px, 3vw, 43px) 0;
+  background: radial-gradient(circle at 95% 0, #eaf2eb, transparent 330px), var(--canvas);
 }
 
 .tabContent {
@@ -592,21 +621,25 @@
 .welcomePanel {
   position: relative;
   display: flex;
-  min-height: 141px;
+  min-height: 200px;
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
-  padding: 25px 31px;
-  border-radius: 17px;
+  gap: 24px;
+  padding: 28px 32px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px;
   color: #fff;
   background:
-    radial-gradient(circle at 84% 20%, rgba(233, 190, 122, .18), transparent 24%),
-    linear-gradient(110deg, #173f37, #27604d 70%, #366f59);
+    radial-gradient(circle at 73% 10%, rgba(232, 193, 124, .18), transparent 32%),
+    linear-gradient(115deg, #143b32, #1d5b48 70%, #32755a);
+  box-shadow: 0 14px 32px rgba(25, 73, 54, .16);
 }
 
 .welcomeCopy {
   position: relative;
   z-index: 1;
+  min-width: 0;
 }
 
 .welcomeKicker {
@@ -620,36 +653,100 @@
 }
 
 .welcomePanel h1 {
-  margin: 9px 0 5px;
-  font-size: clamp(22px, 3vw, 30px);
+  margin: 11px 0 8px;
+  font-size: clamp(23px, 2.8vw, 34px);
   font-weight: 700;
-  letter-spacing: -.045em;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+
+.welcomePanel h1 span {
+  color: #f5d6a0;
 }
 
 .welcomePanel p {
   margin: 0;
-  color: rgba(255,255,255,.7);
-  font-size: 12px;
+  color: rgba(255,255,255,.8);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .welcomeToday {
-  position: relative;
-  z-index: 2;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  margin-top: 18px;
+  color: #d8e8dd;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.welcomeToday svg {
+  flex: 0 0 auto;
+  color: #e8c48a;
+}
+
+.welcomeMetric {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 218px;
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 16px 18px;
   border: 1px solid rgba(255,255,255,.2);
-  border-radius: 10px;
-  color: #f1eadc;
-  background: rgba(255,255,255,.08);
+  border-radius: 15px;
+  background: rgba(255,255,255,.1);
+  box-shadow: 0 8px 24px rgba(9, 42, 30, .1);
+}
+
+.welcomeMetricHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e3c996;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.welcomeMetric strong {
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+
+.welcomeMetric strong small {
+  margin-left: 2px;
+  font-size: 17px;
+}
+
+.welcomeMetric > span {
+  color: #d3e4d9;
   font-size: 10px;
+}
+
+.welcomeProgress {
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(255,255,255,.18);
+}
+
+.welcomeProgress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #e9c78e;
 }
 
 .welcomeOrnament {
   position: absolute;
-  right: 24%;
-  bottom: -61px;
+  right: 21%;
+  bottom: -62px;
   color: rgba(255,255,255,.055);
   font-size: 186px;
   font-weight: 900;
@@ -660,25 +757,25 @@
 .kpiGrid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 11px;
-  margin: 16px 0;
+  gap: 12px;
+  margin: 18px 0;
 }
 
 .kpiCard {
   position: relative;
-  min-height: 112px;
+  min-height: 125px;
   overflow: hidden;
-  padding: 13px 14px 12px;
-  border: 1px solid #e8eae5;
-  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #e7eee8;
+  border-radius: 15px;
   background: #fff;
-  box-shadow: 0 2px 9px rgba(35, 54, 46, .025);
+  box-shadow: 0 6px 20px rgba(35, 71, 51, .045);
 }
 
 .kpiIcon {
   display: grid;
-  width: 28px;
-  height: 28px;
+  width: 33px;
+  height: 33px;
   place-items: center;
   float: right;
   border-radius: 9px;
@@ -698,14 +795,14 @@
 .kpiLabel {
   margin-top: 1px;
   color: #748078;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .kpiCard strong {
   margin-top: 10px;
   color: #273b33;
-  font-size: 21px;
+  font-size: 24px;
   line-height: 1.1;
   letter-spacing: -.04em;
   white-space: nowrap;
@@ -718,8 +815,8 @@
 
 .kpiCard small {
   margin-top: 5px;
-  color: #9aa39c;
-  font-size: 9px;
+  color: #75867b;
+  font-size: 10px;
 }
 
 .kpi_blue .kpiIcon { color: #5279be; background: #edf2fb; }
@@ -733,16 +830,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(245px, .7fr);
   align-items: start;
-  gap: 15px;
+  gap: 16px;
 }
 
 .surfaceCard {
   min-width: 0;
-  padding: 20px;
-  border: 1px solid #e8eae5;
-  border-radius: 14px;
+  padding: 22px;
+  border: 1px solid #e7eee8;
+  border-radius: 17px;
   background: #fff;
-  box-shadow: 0 3px 12px rgba(35,54,46,.025);
+  box-shadow: 0 7px 22px rgba(35, 71, 51, .045);
 }
 
 .surfaceHeader {
@@ -786,7 +883,7 @@
   align-items: center;
   gap: 6px;
   color: #758078;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .legendDot {
@@ -811,13 +908,13 @@
   position: relative;
   display: flex;
   min-width: 0;
-  min-height: 133px;
+  min-height: 142px;
   flex-direction: column;
   align-items: flex-start;
-  padding: 11px 11px 10px;
-  border: 1px solid #e8ece8;
-  border-radius: 11px;
-  background: #fbfcfa;
+  padding: 13px;
+  border: 1px solid #e6ede7;
+  border-radius: 13px;
+  background: #f9fbf8;
   text-align: left;
   cursor: pointer;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
@@ -849,21 +946,21 @@
 
 .roomNumber {
   color: #263b32;
-  font-size: 15px;
+  font-size: 18px;
   letter-spacing: -.03em;
 }
 
 .roomTile p {
   margin: 4px 0 6px;
   color: #89938b;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .roomTile > strong {
   overflow: hidden;
   width: 100%;
   color: #506056;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -904,7 +1001,7 @@
   padding-top: 13px;
   border-top: 1px solid #eef0eb;
   color: #8b968e;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .roomSummary b {
@@ -917,7 +1014,7 @@
 }
 
 .deskAside .surfaceCard {
-  padding: 17px;
+  padding: 20px;
 }
 
 .liveTag,
@@ -963,13 +1060,13 @@
 }
 
 .deskStat b {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .deskStat small {
   margin-top: 4px;
   color: #929c94;
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .deskStat > svg:last-child {
@@ -995,10 +1092,10 @@
 .helpPanel {
   display: flex;
   gap: 11px;
-  padding: 15px;
-  border: 1px solid #e6e9df;
-  border-radius: 13px;
-  background: linear-gradient(135deg,#fff,#fbf8f0);
+  padding: 18px;
+  border: 1px solid #eee6d4;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffdfa, #faf2e2);
 }
 
 .helpIcon {
@@ -1007,13 +1104,13 @@
 }
 
 .helpPanel b {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .helpPanel p {
   margin: 5px 0 8px;
-  color: #89938a;
-  font-size: 9px;
+  color: #6f8075;
+  font-size: 10px;
   line-height: 1.5;
 }
 
@@ -3453,6 +3550,9 @@
   .topbarCenter {
     display: none;
   }
+  .otaHeaderButton span {
+    display: none;
+  }
   .workspace {
     grid-template-columns: 194px minmax(0, 1fr);
   }
@@ -3490,14 +3590,26 @@
 @media (max-width: 680px) {
   .topbar {
     height: 59px;
+    gap: 6px;
     padding: 0 12px;
   }
   .brandLockup {
-    min-width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .brandLockup > span:last-child {
+    min-width: 0;
+  }
+  .brandLockup strong,
+  .brandLockup small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .brandSymbol {
     width: 34px;
     height: 34px;
+    flex: 0 0 auto;
   }
   .brandLockup strong {
     font-size: 9px;
@@ -3506,6 +3618,7 @@
     font-size: 7px;
   }
   .headerActions {
+    flex: 0 0 auto;
     gap: 5px;
   }
   .connectionBadge,
@@ -3528,11 +3641,11 @@
   }
   .languageToggle {
     width: auto;
-    min-width: 63px;
+    min-width: 0;
     padding: 0 7px;
   }
-  .languageToggle b {
-    display: none;
+  .languageToggle select {
+    max-width: 67px;
   }
   .mobileMenuButton {
     display: inline-flex;
@@ -3582,25 +3695,29 @@
     font-size: 7px;
   }
   .welcomePanel {
-    min-height: 142px;
-    align-items: flex-start;
-    padding: 19px;
+    min-height: 0;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+    padding: 21px;
   }
   .welcomePanel h1 {
-    max-width: 240px;
-    font-size: 23px;
+    font-size: 24px;
   }
   .welcomePanel p {
-    max-width: 240px;
-    font-size: 9px;
+    font-size: 11px;
     line-height: 1.6;
   }
   .welcomeToday {
-    position: absolute;
-    bottom: 13px;
-    left: 18px;
-    padding: 6px 8px;
-    font-size: 8px;
+    margin-top: 12px;
+    font-size: 10px;
+  }
+  .welcomeMetric {
+    width: 100%;
+    padding: 13px 15px;
+  }
+  .welcomeMetric strong {
+    font-size: 27px;
   }
   .welcomeOrnament {
     right: -2px;
@@ -3628,11 +3745,11 @@
     height: 25px;
   }
   .kpiLabel {
-    max-width: 105px;
-    font-size: 8px;
+    max-width: calc(100% - 30px);
+    font-size: 10px;
   }
   .kpiCard small {
-    font-size: 8px;
+    font-size: 9px;
   }
   .frontDeskGrid {
     gap: 10px;
@@ -3911,9 +4028,6 @@
   }
   .headerActions {
     gap: 3px;
-  }
-  .languageToggle {
-    min-width: 55px;
   }
   .roomGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
