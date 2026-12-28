@@ -37,6 +37,7 @@ export function buildBookingReport(data: HotelDemoData, filters: ReportFilters) 
   const paymentsByBooking = new Map<string, HotelPayment[]>()
   const extrasByBooking = new Map<string, number>()
   const unlinkedRooms = new Set<string>()
+  const unlinkedPaymentRecords: HotelPayment[] = []
   let unlinkedPayments = 0
   let unlinkedOrders = 0
 
@@ -44,6 +45,7 @@ export function buildBookingReport(data: HotelDemoData, filters: ReportFilters) 
     const reservation = payment.reservation_id ? reservations.get(payment.reservation_id) : undefined
     if (!reservation || reservation.room_id !== payment.room_id) {
       unlinkedPayments += 1
+      unlinkedPaymentRecords.push(payment)
       unlinkedRooms.add(payment.room_id)
       if (reservation) unlinkedRooms.add(reservation.room_id)
       continue
@@ -107,6 +109,7 @@ export function buildBookingReport(data: HotelDemoData, filters: ReportFilters) 
     received: matchingPayments.reduce((sum, payment) => sum + Number(payment.amount), 0),
     estimatedBalance,
     unlinkedPayments,
+    unlinkedPaymentRecords,
     unlinkedOrders,
   }
 }

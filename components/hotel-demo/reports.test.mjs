@@ -55,6 +55,8 @@ test('unlinked or inconsistent transactions do not produce a misleading balance'
   assert.equal(report.rows[0].estimatedBalance, null)
   assert.equal(report.estimatedBalance, null)
   assert.equal(report.unlinkedPayments, 1)
+  assert.equal(report.unlinkedPaymentRecords.length, 1)
+  assert.equal(report.unlinkedPaymentRecords[0].reservation_id, null)
   assert.equal(report.received, 800)
   const inconsistent = { ...data, payments: data.payments.filter((payment) => payment.id !== 'p1') }
   assert.equal(buildBookingReport(inconsistent, { ...emptyReportFilters, roomId: 'r1' }).estimatedBalance, null)
@@ -64,6 +66,7 @@ test('unlinked or inconsistent transactions do not produce a misleading balance'
   }
   const wrongRoomReport = buildBookingReport(wrongRoom, emptyReportFilters)
   assert.equal(wrongRoomReport.unlinkedPayments, 1)
+  assert.equal(wrongRoomReport.unlinkedPaymentRecords[0].amount, 50)
   assert.equal(wrongRoomReport.received, 1000)
   assert.ok(wrongRoomReport.rows.filter((row) => row.reservation.status !== 'cancelled')
     .every((row) => row.estimatedBalance === null))

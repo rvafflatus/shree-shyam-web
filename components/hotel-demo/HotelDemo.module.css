@@ -3281,6 +3281,53 @@
   border-top: 1px dashed #e6ebe4;
 }
 
+.paymentHistoryList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: #53685b;
+  font-size: 11px;
+  text-align: left;
+}
+
+.paymentHistoryList li {
+  padding-left: 3px;
+}
+
+.paymentHistoryList small {
+  display: block;
+  margin-top: 3px;
+  color: #738378;
+  font-size: 10px;
+}
+
+.paymentHistoryDetails {
+  margin-top: 10px;
+  color: #526e5a;
+  font-size: 11px;
+  text-align: left;
+}
+
+.paymentHistoryDetails summary {
+  color: #27724c;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.paymentHistoryDetails p,
+.paymentHistoryEmpty,
+.paymentHistoryWarning {
+  margin: 10px 0;
+  color: #738378;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.paymentHistoryWarning {
+  color: #98641a;
+}
+
 .formCard .inlineFields {
   margin-bottom: 10px;
 }

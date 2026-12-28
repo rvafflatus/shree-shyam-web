@@ -62,6 +62,7 @@ import {
 } from './data'
 import { hotelLanguages, hotelText, isHotelLanguage, type HotelLanguage, type HotelText } from './languages'
 import { fetchHotelRows } from './hotel-rows'
+import { paymentReservationId, roomPaymentHistory, sortPaymentHistory } from './payment-history'
 import { emptyMenuDraft, makeMenuItem, menuDraftFromItem, persistMenuItem, type MenuDraft } from './menu-management'
 import { formatIndiaPaymentTime, formatIndiaReportDate, formatIndiaReportTime, indiaDateKey } from './report-time'
 import { bookingReportCsv, buildBookingReport, emptyReportFilters, type ReportFilters } from './reports'
@@ -311,7 +312,7 @@ function RoomDrawer({
   language: HotelLanguage
   onClose: () => void
   onCheckIn: (room: HotelRoom, values: CheckInValues) => void
-  onPayment: (room: HotelRoom, amount: number, mode: PaymentMode) => void
+  onPayment: (room: HotelRoom, amount: number, mode: PaymentMode, reservationId?: string | null) => void
   onService: (room: HotelRoom, label: string, amount: number) => void
   onCheckout: (room: HotelRoom) => void
   onClean: (room: HotelRoom) => void
@@ -340,6 +341,7 @@ function RoomDrawer({
   const [advance, setAdvance] = useState(0)
   const [paymentAmount, setPaymentAmount] = useState(room.pending_amount)
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('UPI')
+  const [previousPaymentTarget, setPreviousPaymentTarget] = useState('')
   const [serviceLabel, setServiceLabel] = useState('Laundry service')
   const [serviceAmount, setServiceAmount] = useState(350)
   const roomOrders = orders.filter((order) =>
@@ -359,9 +361,8 @@ function RoomDrawer({
   const serviceTotal = roomOrders
     .filter((order) => order.status === 'Service')
     .reduce((sum, order) => sum + order.total_amount, 0)
-  const roomPayments = payments
-    .filter((payment) => payment.room_id === room.id && (!payment.reservation_id || payment.reservation_id === currentBooking?.id))
-    .reduce((sum, payment) => sum + payment.amount, 0)
+  const paymentHistory = roomPaymentHistory(payments, room.id, currentBooking?.id)
+  const roomPayments = paymentHistory.linked.reduce((sum, payment) => sum + Number(payment.amount), 0)
   const isOccupied = isRoomOccupied(room)
   function submitCheckIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -402,13 +403,22 @@ function RoomDrawer({
               <div className={styles.folioLine}><span>{t('foodDining')}</span><span>{formatCurrency(foodSubtotal)}</span></div>
               <div className={styles.folioLine}><span>Food GST (5%)</span><span>{formatCurrency(foodTax)}</span></div>
               <div className={styles.folioLine}><span>{t('extraServices')}</span><span>{formatCurrency(serviceTotal)}</span></div>
-              <div className={styles.folioLine}><span>{t('paymentsReceived')}</span><span className={styles.positive}>− {formatCurrency(roomPayments)}</span></div>
+              <div className={styles.folioLine}><span>{t('paymentsReceived')} (linked)</span><span className={styles.positive}>− {formatCurrency(roomPayments)}</span></div>
               <div className={`${styles.folioLine} ${styles.folioTotal}`}><strong>{t('balanceDue')}</strong><strong>{formatCurrency(room.pending_amount)}</strong></div>
               <p className={styles.mutedNote}>Room GST slab: 12% up to ₹7,500/night, 18% above. Food GST shown separately.</p>
             </section>
 
+            <section className={styles.formCard} aria-label="Payment history">
+              <div className={styles.sectionTitle}><IndianRupee size={17} /><h3>Payment history · {paymentHistory.linked.length}</h3></div>
+              <p className={styles.mutedNote}>Individual payments linked to this booking, including any recorded advance.</p>
+              <PaymentHistoryList payments={paymentHistory.linked} />
+              {currentBooking && Math.abs(Number(currentBooking.paid_amount) - roomPayments) >= 0.01 && <p className={styles.paymentHistoryWarning}>The booking&apos;s paid amount does not match these linked payments. Check the records before relying on this total.</p>}
+              {paymentHistory.unlinked.length > 0 && <details className={styles.paymentHistoryDetails}><summary>Other room payments without a booking link · {paymentHistory.unlinked.length}</summary><p>These may belong to another stay and are not included above.</p><PaymentHistoryList payments={paymentHistory.unlinked} /></details>}
+            </section>
+
             <section className={styles.formCard}>
               <div className={styles.sectionTitle}><IndianRupee size={17} /><h3>{t('recordPayment')}</h3></div>
+              <p className={styles.mutedNote}>Enter a partial amount or the full balance. Each payment is recorded separately.</p>
               <div className={styles.inlineFields}>
                 <label className={styles.field}>{t('amount')}<input type="number" min="1" value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
                 <label className={styles.field}>{t('paymentMode')}<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
@@ -457,7 +467,10 @@ function RoomDrawer({
             <p>Room is clear for housekeeping, but {formatCurrency(room.pending_amount)} is still due from the previous stay.</p>
             <label className={styles.field}>{t('paymentAmount')}<input type="number" min="1" max={room.pending_amount} value={paymentAmount} onChange={(event) => setPaymentAmount(Number(event.target.value))} /></label>
             <label className={styles.field}>{t('paymentMode')}<select value={paymentMode} onChange={(event) => setPaymentMode(event.target.value as PaymentMode)}><option>UPI</option><option>Cash</option><option>Card</option></select></label>
-            <button type="button" className={styles.primaryButton} onClick={() => onPayment(room, paymentAmount, paymentMode)}><IndianRupee size={16} /> {t('settleBalance')}</button>
+            <label className={styles.field}>Link payment to booking<select value={previousPaymentTarget} onChange={(event) => setPreviousPaymentTarget(event.target.value)}><option value="">Select a booking</option>{reservations.filter((booking) => booking.room_id === room.id && booking.status === 'checked_out').map((booking) => <option key={booking.id} value={booking.id}>{booking.booking_code} · {booking.guest_name} · {formatBookingDate(booking.check_in)}</option>)}<option value="unlinked">No known booking (unlinked)</option></select></label>
+            <p className={styles.paymentHistoryWarning}>Confirm that the room balance belongs to the selected booking. Unlinked payments cannot be assigned to a guest automatically.</p>
+            <button type="button" className={styles.primaryButton} disabled={!previousPaymentTarget} onClick={() => onPayment(room, paymentAmount, paymentMode, previousPaymentTarget === 'unlinked' ? null : previousPaymentTarget)}><IndianRupee size={16} /> {t('settleBalance')}</button>
+            {paymentHistory.unlinked.length > 0 && <details className={styles.paymentHistoryDetails}><summary>Unlinked room payments · {paymentHistory.unlinked.length}</summary><p>These records cannot be assigned to a guest automatically.</p><PaymentHistoryList payments={paymentHistory.unlinked} /></details>}
           </div>
         ) : (
           <form className={styles.drawerBody} onSubmit={submitCheckIn}>
@@ -900,16 +913,21 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     showToast(`${values.guestName} checked in · Room ${room.room_number}`)
   }
 
-  function handlePayment(room: HotelRoom, amount: number, mode: PaymentMode) {
+  function handlePayment(room: HotelRoom, amount: number, mode: PaymentMode, selectedReservationId?: string | null) {
     if (!Number.isFinite(amount) || amount <= 0 || amount > room.pending_amount) {
       showToast(`Enter an amount between ₹1 and the balance due (${formatCurrency(room.pending_amount)}).`)
+      return
+    }
+    const target = paymentReservationId(hotelData.reservations, room.id, selectedReservationId)
+    if (target.id === undefined) {
+      showToast(target.error)
       return
     }
     const payment: HotelPayment = {
       id: createId(),
       property_id: propertyId,
       room_id: room.id,
-      reservation_id: hotelData.reservations.find((booking) => booking.room_id === room.id && booking.status === 'checked_in')?.id ?? null,
+      reservation_id: target.id,
       amount,
       payment_mode: mode,
       notes: 'Front desk payment',
@@ -1718,7 +1736,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
                     <td>{reservation.status.replace(/_/g, ' ')}<small>{reservation.source}</small></td>
                     <td>{formatReportCurrency(Number(reservation.total_amount))}</td>
                     <td>{formatReportCurrency(rowExtras)}</td>
-                    <td>{formatReportCurrency(matchingPayments.reduce((sum, payment) => sum + Number(payment.amount), 0))}</td>
+                    <td>{formatReportCurrency(matchingPayments.reduce((sum, payment) => sum + Number(payment.amount), 0))}{matchingPayments.length > 0 && <details className={styles.paymentHistoryDetails}><summary>{matchingPayments.length} payment{matchingPayments.length === 1 ? '' : 's'}</summary><PaymentHistoryList payments={matchingPayments} /></details>}</td>
                     <td>{estimatedBalance === null ? '—' : formatReportCurrency(estimatedBalance)}</td>
                   </tr>
                 ))}</tbody>
@@ -1726,6 +1744,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
             </div>
             {!report.rows.length && <p className={styles.reportEmpty} role="status">No bookings match these filters.</p>}
           </section>
+          {report.unlinkedPaymentRecords.length > 0 && <details className={`${styles.surfaceCard} ${styles.reportResults} ${styles.paymentHistoryDetails}`}><summary>Unlinked payments across the hotel · {report.unlinkedPaymentRecords.length}</summary><p>These payments cannot be assigned reliably to a booking. They are shown for the whole hotel, regardless of report filters.</p><PaymentHistoryList payments={report.unlinkedPaymentRecords} rooms={hotelData.rooms} /></details>}
           <p className={styles.financialDisclaimer}>This report is based on recorded bookings and linked transactions. It is not a tax invoice or an accounting statement.</p>
         </>}
       </div>
@@ -1806,6 +1825,16 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       {toast && <div className={styles.toast} role="status"><CheckCircle2 size={17} />{toast.message}<button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
     </main>
   )
+}
+
+function PaymentHistoryList({ payments, rooms }: { payments: HotelPayment[]; rooms?: HotelRoom[] }) {
+  if (!payments.length) return <p className={styles.paymentHistoryEmpty}>No linked payments recorded.</p>
+  return <ol className={styles.paymentHistoryList}>{sortPaymentHistory(payments).map((payment) => (
+    <li key={payment.id}>
+      <span><b>{formatCurrency(Number(payment.amount))}</b> · {payment.payment_mode}{rooms && <> · Room {rooms.find((room) => room.id === payment.room_id)?.room_number ?? 'unavailable'}</>}</span>
+      <small>Recorded: {formatIndiaPaymentTime(new Date(payment.created_at))}{payment.notes && <> · {payment.notes}</>}</small>
+    </li>
+  ))}</ol>
 }
 
 function MenuManagement({ items, propertyId, onSave }: {
