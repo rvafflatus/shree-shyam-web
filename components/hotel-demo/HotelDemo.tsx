@@ -49,6 +49,7 @@ import {
   TABLES,
   type HotelDemoData,
   type HotelFoodOrder,
+  type HotelMenuItem,
   type HotelPayment,
   type HotelReservation,
   type HotelRoom,
@@ -61,6 +62,7 @@ import {
 } from './data'
 import { hotelLanguages, hotelText, isHotelLanguage, type HotelLanguage, type HotelText } from './languages'
 import { fetchHotelRows } from './hotel-rows'
+import { emptyMenuDraft, makeMenuItem, menuDraftFromItem, persistMenuItem, type MenuDraft } from './menu-management'
 import { formatIndiaPaymentTime, formatIndiaReportDate, formatIndiaReportTime, indiaDateKey } from './report-time'
 import { bookingReportCsv, buildBookingReport, emptyReportFilters, type ReportFilters } from './reports'
 import styles from './HotelDemo.module.css'
@@ -83,7 +85,8 @@ const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(Number.isFinite(amount) ? amount : 0)
 
 const formatReportCurrency = (amount: number) =>
@@ -574,21 +577,20 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         const client = createClient()
         setSupabaseClient(client)
         const seed = isPrivateWorkspace ? createOwnerSeedData(propertyId) : createSeedData()
-        const [properties, roomRows, reservationRows, menuItems, orderRows, paymentRows, reminders] = await Promise.all([
+        const [properties, roomRows, reservationRows, menuRows, orderRows, paymentRows, reminders] = await Promise.all([
           client.from(TABLES.properties).select('*').eq('id', propertyId),
           fetchHotelRows(client, TABLES.rooms, propertyId),
           fetchHotelRows(client, TABLES.reservations, propertyId),
-          client.from(TABLES.menuItems).select('*').eq('property_id', propertyId),
+          fetchHotelRows(client, TABLES.menuItems, propertyId),
           fetchHotelRows(client, TABLES.orders, propertyId),
           fetchHotelRows(client, TABLES.payments, propertyId),
           client.from(TABLES.reminders).select('*').eq('property_id', propertyId),
         ])
-        const failed = [properties, menuItems, reminders].find((result) => result.error)
+        const failed = [properties, reminders].find((result) => result.error)
         if (failed?.error) throw new Error(failed.error.message)
         if (!active) return
 
         const propertyRows = properties.data ?? []
-        const menuRows = menuItems.data ?? []
         const reminderRows = reminders.data ?? []
         async function seedTableIfEmpty(table: HotelTable, empty: boolean, rows: object[]) {
           if (!empty || rows.length === 0) return
@@ -723,6 +725,40 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     } finally {
       setPendingSaves((count) => Math.max(0, count - 1))
     }
+  }
+
+  async function saveMenuItem(item: HotelMenuItem): Promise<string | null> {
+    if (hotelData.menuItems.some((current) => current.id !== item.id && current.name_en === item.name_en)) {
+      return 'A dish with this name already exists. Choose a different name or edit the existing dish.'
+    }
+    if (!supabaseClient) {
+      if (isPrivateWorkspace) return 'The cloud database is disconnected. Your menu was not saved.'
+      const menuItems = hotelData.menuItems.some((current) => current.id === item.id)
+        ? hotelData.menuItems.map((current) => current.id === item.id ? item : current)
+        : [...hotelData.menuItems, item]
+      try {
+        localStorage.setItem('hotel-demo-data', JSON.stringify({ ...hotelData, menuItems }))
+      } catch (error) {
+        return `Could not save the demo menu in this browser: ${getErrorDescription(error, 'Browser storage is unavailable.')}`
+      }
+    } else {
+      setPendingSaves((count) => count + 1)
+      try {
+        await persistMenuItem(supabaseClient.from(TABLES.menuItems), item)
+      } catch (error) {
+        return `Could not save the menu item: ${getErrorDescription(error, 'Database error.')}`
+      } finally {
+        setPendingSaves((count) => Math.max(0, count - 1))
+      }
+    }
+    setHotelData((current) => ({
+      ...current,
+      menuItems: current.menuItems.some((existing) => existing.id === item.id)
+        ? current.menuItems.map((existing) => existing.id === item.id ? item : existing)
+        : [...current.menuItems, item],
+    }))
+    setCart({})
+    return null
   }
 
   async function lockDemo() {
@@ -1515,6 +1551,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     return (
       <div className={styles.tabContent}>
         <SectionIntro eyebrow="GUEST EXPERIENCE · QR PORTAL" title="Check-in and dining in one place" subtitle="A guest-friendly mobile flow that talks to your front desk and kitchen in real time." />
+        <MenuManagement items={hotelData.menuItems} propertyId={propertyId} onSave={saveMenuItem} />
         <div className={styles.guestSplit}>
           <section className={styles.guestPhoneFrame}>
             <div className={styles.phoneNotch} />
@@ -1526,8 +1563,8 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
               <form className={styles.guestPhoneContent} onSubmit={submitGuestOrder}>
                 <div className={styles.menuHeading}><div><b>आज का मेन्यू</b><small>Fresh from our kitchen</small></div><span>⏱ 25–30 min</span></div>
                 <div className={styles.menuList}>{hotelData.menuItems.filter((item) => item.is_available).map((item) => (
-                  <div className={styles.menuItem} key={item.id}><span className={styles.foodEmoji}>{item.icon}</span><div className={styles.menuDetails}><b>{language === 'hi' ? item.name_hi : item.name_en}</b><span><i className={item.is_veg ? styles.vegMark : styles.nonVegMark} /> {item.is_veg ? 'Veg' : 'Non-veg'} · {formatCurrency(item.price)}</span></div><div className={styles.quantityControl}><button type="button" aria-label={`Remove ${item.name_en}`} onClick={() => setCart((current) => ({ ...current, [item.id]: Math.max(0, (current[item.id] ?? 0) - 1) }))}><Minus size={13} /></button><b>{cart[item.id] ?? 0}</b><button type="button" aria-label={`Add ${item.name_en}`} onClick={() => setCart((current) => ({ ...current, [item.id]: (current[item.id] ?? 0) + 1 }))}><Plus size={13} /></button></div></div>
-                ))}</div>
+                  <div className={styles.menuItem} key={item.id}><span className={styles.foodEmoji}>{item.icon}</span><div className={styles.menuDetails}><b>{language === 'hi' ? item.name_hi : item.name_en}</b><span><i className={item.is_veg ? styles.vegMark : styles.nonVegMark} /> {item.is_veg ? 'Veg' : 'Non-veg'} · {formatReportCurrency(item.price)}</span></div><div className={styles.quantityControl}><button type="button" aria-label={`Remove ${item.name_en}`} onClick={() => setCart((current) => ({ ...current, [item.id]: Math.max(0, (current[item.id] ?? 0) - 1) }))}><Minus size={13} /></button><b>{cart[item.id] ?? 0}</b><button type="button" aria-label={`Add ${item.name_en}`} onClick={() => setCart((current) => ({ ...current, [item.id]: (current[item.id] ?? 0) + 1 }))}><Plus size={13} /></button></div></div>
+                ))}{!hotelData.menuItems.some((item) => item.is_available) && <p className={styles.mutedNote}>No dishes available. Add or enable dishes in Menu Management above.</p>}</div>
                 <label className={styles.field}>Special instructions<input value={specialInstructions} onChange={(event) => setSpecialInstructions(event.target.value)} placeholder="Less spicy, no onion..." /></label>
                 {cartItems.length > 0 && <div className={styles.cartTotal}><span>{cartItems.reduce((sum, item) => sum + cart[item.id], 0)} items · incl. 5% GST</span><b>{formatCurrency(cartTotal)}</b></div>}
                 <button className={styles.guestOrderButton} type="submit" disabled={!cartItems.length || !selectedGuestRoom}><UtensilsCrossed size={16} /> Place order · {formatCurrency(cartTotal)}</button>
@@ -1768,6 +1805,85 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
 
       {toast && <div className={styles.toast} role="status"><CheckCircle2 size={17} />{toast.message}<button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
     </main>
+  )
+}
+
+function MenuManagement({ items, propertyId, onSave }: {
+  items: HotelMenuItem[]
+  propertyId: string
+  onSave: (item: HotelMenuItem) => Promise<string | null>
+}) {
+  const [draft, setDraft] = useState<MenuDraft>(emptyMenuDraft)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  function resetForm() {
+    setDraft(emptyMenuDraft)
+    setEditingId(null)
+    setError('')
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving) return
+    const existing = items.find((item) => item.id === editingId)
+    if (editingId && !existing) {
+      setError('This dish is no longer available to edit. Reload the page and try again.')
+      return
+    }
+    const result = makeMenuItem(draft, propertyId, existing?.id ?? createId(), existing)
+    if (!result.item) {
+      setError(result.error)
+      return
+    }
+    setError('')
+    setMessage('')
+    setSaving(true)
+    try {
+      const saveError = await onSave(result.item)
+      if (saveError) {
+        setError(saveError)
+        return
+      }
+      setMessage(`${result.item.name_en} saved. Available dishes appear in the guest menu below.`)
+      resetForm()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <details className={`${styles.surfaceCard} ${styles.menuManagement}`}>
+      <summary><span><b>Menu Management</b><small>Add dishes, set prices and control availability</small></span><span>{items.length} dishes · Open</span></summary>
+      <div className={styles.menuManagementBody}>
+        <form className={styles.menuForm} onSubmit={(event) => void submit(event)}>
+          <h3>{editingId ? 'Edit dish' : 'Add a dish'}</h3>
+          <div className={styles.menuFormGrid}>
+            <label className={styles.field}>Dish name<input required maxLength={120} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Masala chai" /></label>
+            <label className={styles.field}>Hindi name (optional)<input maxLength={120} value={draft.hindiName} onChange={(event) => setDraft((current) => ({ ...current, hindiName: event.target.value }))} placeholder="Optional" /></label>
+            <label className={styles.field}>Category<input required maxLength={80} value={draft.category} onChange={(event) => setDraft((current) => ({ ...current, category: event.target.value }))} placeholder="e.g. Drinks" /></label>
+            <label className={styles.field}>Price (₹)<input required type="number" min="0" max="9999999999.99" step="0.01" value={draft.price} onChange={(event) => setDraft((current) => ({ ...current, price: event.target.value }))} placeholder="e.g. 50" /></label>
+            <label className={styles.field}>Food type<select value={draft.isVeg ? 'veg' : 'nonveg'} onChange={(event) => setDraft((current) => ({ ...current, isVeg: event.target.value === 'veg' }))}><option value="veg">Veg</option><option value="nonveg">Non-veg</option></select></label>
+            <label className={styles.field}>Availability<select value={draft.isAvailable ? 'available' : 'unavailable'} onChange={(event) => setDraft((current) => ({ ...current, isAvailable: event.target.value === 'available' }))}><option value="available">Available</option><option value="unavailable">Unavailable</option></select></label>
+          </div>
+          {error && <p className={styles.menuFormError} role="alert">{error}</p>}
+          {message && <p className={styles.menuFormMessage} role="status">{message}</p>}
+          <div className={styles.menuFormActions}><button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? 'Saving…' : editingId ? 'Save changes' : 'Add dish'}</button>{editingId && <button type="button" className={styles.secondaryButton} disabled={saving} onClick={() => { resetForm(); setMessage('') }}>Cancel editing</button>}</div>
+        </form>
+        <div className={styles.managedMenuList}>
+          <h3>Your dishes</h3>
+          {items.length === 0 ? <p>No dishes yet. Add your first dish to display it in the guest menu.</p> : items.map((item) => (
+            <div className={styles.managedMenuItem} key={item.id}>
+              <span><b>{item.name_en}</b><small>{item.category} · {item.is_veg ? 'Veg' : 'Non-veg'} · {formatReportCurrency(item.price)} · {item.is_available ? 'Available' : 'Unavailable'}</small></span>
+              <button type="button" className={styles.softButton} disabled={saving} aria-label={`Edit ${item.name_en}`} onClick={() => { setEditingId(item.id); setDraft(menuDraftFromItem(item)); setError(''); setMessage('') }}>Edit</button>
+            </div>
+          ))}
+          <p>Unavailable dishes are hidden from the guest menu. Existing orders are not changed.</p>
+        </div>
+      </div>
+    </details>
   )
 }
 

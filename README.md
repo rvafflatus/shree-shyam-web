@@ -45,6 +45,8 @@ The room charges and extras cover whole bookings, including cancelled ones, rath
 
 The hotel dashboard language selector offers English, Hindi, Gujarati, and Bengali. English is the default; the selected language is saved in the current browser, not in the hotel account. The front desk overview and navigation are translated, while some forms, other screens, messages, and assistant responses are not yet translated.
 
+In Guest QR, open **Menu Management** to add or edit the property's dishes, categories, prices, vegetarian status, and availability. Available dishes appear in the guest menu; unavailable dishes are hidden without changing past orders. The Hindi name is optional and defaults to the dish name. Menu changes in private workspaces are saved to the property's existing Supabase menu table. The Guest QR screen remains a dashboard preview, not a separate scannable guest portal.
+
 ## Goshala Management
 
 The public Goshala information page is at `/shree-shyam-goshala`; its demo software link opens `/goshala/login`. Registration at `/goshala/register` creates a private owner workspace; the protected `/goshala` dashboard resolves the signed-in owner's membership and tenant. Apply `supabase/migrations/20261217120000_create_goshala_management.sql` to enable Goshala accounts, tenant-scoped cattle, inventory, staff, attendance, donations and expenses with row-level security. Add `/goshala` and `/reset-password` (and local equivalents) to Supabase Auth's allowed redirect URLs.

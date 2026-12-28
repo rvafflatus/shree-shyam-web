@@ -1907,6 +1907,112 @@
   font-size: 9px;
 }
 
+.menuManagement {
+  margin-bottom: 16px;
+}
+
+.menuManagement summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #355747;
+  cursor: pointer;
+  list-style: none;
+}
+
+.menuManagement summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuManagement summary b,
+.menuManagement summary small {
+  display: block;
+}
+
+.menuManagement summary b {
+  font-size: 15px;
+}
+
+.menuManagement summary small,
+.menuManagement summary > span:last-child {
+  margin-top: 5px;
+  color: #74877a;
+  font-size: 10px;
+}
+
+.menuManagementBody {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 22px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #e8eee8;
+}
+
+.menuForm h3,
+.managedMenuList h3 {
+  margin: 0 0 12px;
+  color: #344f3e;
+  font-size: 13px;
+}
+
+.menuFormGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.menuFormActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.menuFormError,
+.menuFormMessage,
+.managedMenuList > p {
+  margin: 12px 0;
+  color: #687b6e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.menuFormError {
+  color: #a23c34;
+}
+
+.menuFormMessage {
+  color: #247449;
+}
+
+.managedMenuList {
+  min-width: 0;
+}
+
+.managedMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf1ec;
+  color: #405c49;
+  font-size: 11px;
+}
+
+.managedMenuItem span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.managedMenuItem small {
+  display: block;
+  margin-top: 4px;
+  color: #78877c;
+}
+
 .kitchenPanel {
   padding: 19px;
   border: 1px solid #e6eae4;
