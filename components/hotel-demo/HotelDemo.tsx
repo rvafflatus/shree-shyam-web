@@ -35,7 +35,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/client'
@@ -66,6 +66,7 @@ import { paymentReservationId, roomPaymentHistory, sortPaymentHistory } from './
 import { emptyMenuDraft, makeMenuItem, menuDraftFromItem, persistMenuItem, type MenuDraft } from './menu-management'
 import { formatIndiaPaymentTime, formatIndiaReportDate, formatIndiaReportTime, indiaDateKey } from './report-time'
 import { bookingReportCsv, buildBookingReport, emptyReportFilters, type ReportFilters } from './reports'
+import RoomQrCodes from './RoomQrCodes'
 import styles from './HotelDemo.module.css'
 
 type TabId = 'frontdesk' | 'assistant' | 'guest' | 'channels' | 'reports'
@@ -198,6 +199,18 @@ function getErrorDescription(error: unknown, fallback: string) {
   ].filter(Boolean)
 
   return [error.message, ...context].join(' · ')
+}
+
+// Lets the background refresh discard results that overlap a save from this screen.
+function createWriteTracker() {
+  let active = 0
+  let version = 0
+  return {
+    begin() { active += 1; version += 1 },
+    end() { active -= 1; version += 1 },
+    isSaving: () => active > 0,
+    version: () => version,
+  }
 }
 
 function generateChime() {
@@ -526,6 +539,9 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   const [connectionNote, setConnectionNote] = useState('')
   const [loadError, setLoadError] = useState('')
   const [pendingSaves, setPendingSaves] = useState(0)
+  const [refreshError, setRefreshError] = useState('')
+  const [localWrites] = useState(createWriteTracker)
+  const latestOrders = useRef<HotelFoodOrder[]>([])
   const [supabaseClient, setSupabaseClient] = useState<SupabaseClient | null>(null)
   const [toast, setToast] = useState<{ id: string; message: string } | null>(null)
   const [roomDrawerId, setRoomDrawerId] = useState<string | null>(null)
@@ -676,6 +692,51 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   }, [hotelData, isUnlocked, dataLoaded, isPrivateWorkspace])
 
   useEffect(() => {
+    latestOrders.current = hotelData.orders
+  }, [hotelData.orders])
+
+  // Guest QR orders are written straight to the database, so keep orders and room balances fresh.
+  useEffect(() => {
+    if (!isUnlocked || !dataLoaded || connection !== 'live' || !supabaseClient) return
+    let active = true
+    let loading = false
+
+    async function refresh(client: SupabaseClient) {
+      if (loading || localWrites.isSaving()) return
+      loading = true
+      const version = localWrites.version()
+      try {
+        const [orderRows, roomRows] = await Promise.all([
+          fetchHotelRows(client, TABLES.orders, propertyId),
+          fetchHotelRows(client, TABLES.rooms, propertyId),
+        ])
+        // Discard results that may predate a change made on this screen.
+        if (!active || version !== localWrites.version() || !roomRows.length) return
+        const orders = orderRows as HotelDemoData['orders']
+        const known = new Set(latestOrders.current.map((order) => order.id))
+        const incoming = orders.filter((order) => order.status === 'New' && !known.has(order.id))
+        latestOrders.current = orders
+        setHotelData((current) => ({ ...current, orders, rooms: roomRows as HotelDemoData['rooms'] }))
+        setRefreshError('')
+        if (incoming.length) {
+          showToast(`New food order · Room ${incoming.map((order) => order.room_number).join(', ')}`)
+          generateChime()
+        }
+      } catch (error) {
+        if (active) setRefreshError(getErrorDescription(error, 'Connection problem.'))
+      } finally {
+        loading = false
+      }
+    }
+
+    const timer = window.setInterval(() => void refresh(supabaseClient), 5_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [isUnlocked, dataLoaded, connection, supabaseClient, propertyId, showToast, localWrites])
+
+  useEffect(() => {
     if (!isPrivateWorkspace || pendingSaves === 0) return
     const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
       event.preventDefault()
@@ -720,6 +781,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       return
     }
     setPendingSaves((count) => count + 1)
+    localWrites.begin()
     try {
       const { error } = await client.from(table).upsert(rows)
       if (error) throw error
@@ -736,6 +798,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         showToast('Update saved in this browser; Supabase sync needs attention.')
       }
     } finally {
+      localWrites.end()
       setPendingSaves((count) => Math.max(0, count - 1))
     }
   }
@@ -1086,6 +1149,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     setRoomDrawerId(null)
     const client = supabaseClient
     if (client) {
+      localWrites.begin()
       void (async () => {
         for (const table of [TABLES.reminders, TABLES.payments, TABLES.orders, TABLES.reservations, TABLES.rooms, TABLES.menuItems]) {
           const { error } = await client.from(table).delete().eq('property_id', propertyId)
@@ -1109,7 +1173,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         setConnection('local')
         setConnectionNote(message)
         showToast(`Local sample restored, but Supabase reset failed: ${message}`)
-      })
+      }).finally(() => localWrites.end())
     }
     showToast('Clean Shree Shyam sample data restored.')
   }
@@ -1565,11 +1629,14 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
 
   function renderGuestPortal() {
     const occupiedRooms = hotelData.rooms.filter(isRoomOccupied)
-    const kitchenOrders = hotelData.orders.filter((order) => order.status !== 'Service')
+    const kitchenOrders = hotelData.orders
+      .filter((order) => order.status !== 'Service')
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
     return (
       <div className={styles.tabContent}>
         <SectionIntro eyebrow="GUEST EXPERIENCE · QR PORTAL" title="Check-in and dining in one place" subtitle="A guest-friendly mobile flow that talks to your front desk and kitchen in real time." />
         <MenuManagement items={hotelData.menuItems} propertyId={propertyId} onSave={saveMenuItem} />
+        <RoomQrCodes client={supabaseClient} propertyId={propertyId} hotelName={hotelData.property.name} rooms={hotelData.rooms} />
         <div className={styles.guestSplit}>
           <section className={styles.guestPhoneFrame}>
             <div className={styles.phoneNotch} />
@@ -1600,10 +1667,11 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
             )}
           </section>
           <section className={styles.kitchenPanel}>
-            <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>LIVE KITCHEN + FRONT DESK</p><h2>Kitchen queue <span>ऑर्डर ट्रैकर</span></h2></div><span className={styles.liveTag}><i /> LIVE</span></div>
+            <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>LIVE KITCHEN + FRONT DESK</p><h2>Kitchen queue <span>ऑर्डर ट्रैकर</span></h2></div><span className={styles.liveTag}><i /> {connection === 'live' && !refreshError ? 'LIVE' : 'NOT UPDATING'}</span></div>
+            {refreshError && <p className={styles.menuFormError} role="alert">New orders cannot be loaded: {refreshError}</p>}
             <div className={styles.queueSummary}><span><b>{kitchenOrders.filter((order) => order.status === 'New').length}</b><small>New</small></span><ChevronRight size={16} /><span><b>{kitchenOrders.filter((order) => order.status === 'Preparing').length}</b><small>Preparing</small></span><ChevronRight size={16} /><span><b>{kitchenOrders.filter((order) => order.status === 'Delivered').length}</b><small>Delivered</small></span></div>
             <div className={styles.orderQueue}>{kitchenOrders.length ? kitchenOrders.map((order) => (
-              <article className={styles.queueCard} key={order.id}><div className={styles.queueCardHeader}><span className={styles.roomTag}>ROOM {order.room_number}</span><span className={`${styles.orderStatus} ${styles[`order_${order.status.toLowerCase()}`]}`}>{order.status}</span><small>{formatTime(new Date(order.created_at))}</small></div><p>{order.items_json.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}</p><div className={styles.queueCardFooter}><strong>{formatCurrency(order.total_amount)} <small>incl. GST</small></strong>{order.status !== 'Delivered' && <button type="button" onClick={() => updateOrderStatus(order, order.status === 'New' ? 'Preparing' : 'Delivered')}>{order.status === 'New' ? 'Start preparing' : 'Mark delivered'} <ChevronRight size={14} /></button>}</div></article>
+              <article className={styles.queueCard} key={order.id}><div className={styles.queueCardHeader}><span className={styles.roomTag}>ROOM {order.room_number}</span><span className={`${styles.orderStatus} ${styles[`order_${order.status.toLowerCase()}`]}`}>{order.status}</span><small>{formatTime(new Date(order.created_at))}</small></div><p>{order.items_json.map((item) => `${item.quantity}× ${item.name}`).join(' · ')}</p>{order.note && <p><b>Note:</b> {order.note}</p>}<div className={styles.queueCardFooter}><strong>{formatCurrency(order.total_amount)} <small>incl. GST</small></strong>{order.status !== 'Delivered' && <button type="button" onClick={() => updateOrderStatus(order, order.status === 'New' ? 'Preparing' : 'Delivered')}>{order.status === 'New' ? 'Start preparing' : 'Mark delivered'} <ChevronRight size={14} /></button>}</div></article>
             )) : <div className={styles.emptyQueue}><UtensilsCrossed size={26} /><b>No orders yet</b><span>Guest orders appear here instantly.</span></div>}</div>
             <div className={styles.safetyNote}><IndianRupee size={15} /><span>Food totals include 5% demo GST and post directly to the selected room balance.</span></div>
           </section>

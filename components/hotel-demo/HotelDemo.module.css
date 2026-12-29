@@ -1979,6 +1979,37 @@
   line-height: 1.5;
 }
 
+.roomQrGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.roomQrGrid figure {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #e8ece6;
+  border-radius: 11px;
+  font-size: 11px;
+}
+
+.roomQrGrid img {
+  width: 100%;
+  height: auto;
+}
+
+.roomQrGrid figcaption {
+  font-weight: 700;
+}
+
+.roomQrGrid a {
+  text-decoration: underline;
+}
+
 .menuFormError {
   color: #a23c34;
 }

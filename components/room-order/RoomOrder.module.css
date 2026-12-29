@@ -1,0 +1,153 @@
+.page {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 16px;
+  background: #fbf7f0;
+  color: #2b2118;
+}
+
+.header {
+  padding: 20px;
+  border-radius: 18px;
+  background: #5c1f1a;
+  color: #fff;
+}
+
+.header h1 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+}
+
+.card h2 {
+  font-weight: 700;
+}
+
+.item,
+.order {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #f0e8dc;
+}
+
+.item {
+  grid-template-columns: auto 1fr auto;
+}
+
+.order {
+  grid-template-columns: 1fr auto;
+}
+
+.item div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.icon {
+  font-size: 1.6rem;
+}
+
+.veg,
+.nonVeg {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #1f7a3a;
+}
+
+.nonVeg {
+  background: #a62b1f;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quantity button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #5c1f1a;
+  border-radius: 10px;
+  font-size: 1.2rem;
+}
+
+.quantity button:disabled,
+.checkout button:disabled {
+  opacity: 0.4;
+}
+
+.checkout {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 12%);
+  text-align: center;
+}
+
+.checkout label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.checkout input {
+  padding: 10px;
+  border: 1px solid #d8cbb8;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.checkout button,
+.notice button {
+  padding: 14px;
+  border-radius: 12px;
+  background: #5c1f1a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.notice,
+.success,
+.error {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff4d6;
+  text-align: center;
+}
+
+.notice button {
+  display: block;
+  margin: 10px auto 0;
+}
+
+.success {
+  background: #e3f5e6;
+}
+
+.error {
+  background: #fde5e2;
+}

@@ -83,6 +83,7 @@ export type HotelFoodOrder = {
   gst_amount: number
   total_amount: number
   status: OrderStatus | 'Service'
+  note?: string | null
   created_at: string
 }
 
