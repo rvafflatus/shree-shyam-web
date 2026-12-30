@@ -18,10 +18,20 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm font-semibold text-gray-700 md:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-gray-700 lg:flex">
             <Link href="/" className="transition hover:text-blue-700">Home</Link>
+            <Link href="/shop" className="transition hover:text-blue-700">Shop</Link>
+            <Link href="/services" className="transition hover:text-blue-700">Services</Link>
+            <Link href="/resort-management-access" className="transition hover:text-blue-700">Hotel Software</Link>
+            <Link href="/shree-shyam-goshala" className="transition hover:text-blue-700">Goshala</Link>
             <Link href="/#about" className="transition hover:text-blue-700">About Us</Link>
           </nav>
+          <Link
+            href="/login"
+            className="hidden min-h-10 items-center rounded-lg bg-blue-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-900 md:inline-flex lg:inline-flex"
+          >
+            Sign in
+          </Link>
 
           <button
             type="button"
@@ -39,6 +49,11 @@ export default function Navbar() {
       {isOpen && (
         <nav id="mobile-main-navigation" aria-label="Mobile main navigation" className="space-y-1 border-t border-gray-100 bg-white px-4 py-3 md:hidden">
           <Link href="/" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">Home</Link>
+          <Link href="/shop" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">Shop & Products</Link>
+          <Link href="/services" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">e-Mitra & Document Services</Link>
+          <Link href="/resort-management-access" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">Hotel Software</Link>
+          <Link href="/shree-shyam-goshala" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">Goshala</Link>
+          <Link href="/login" onClick={() => setIsOpen(false)} className="block rounded-lg bg-blue-800 px-3 py-2.5 font-bold text-white hover:bg-blue-900">Workspace Sign In</Link>
           <Link href="/#about" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-50">About Us</Link>
         </nav>
       )}

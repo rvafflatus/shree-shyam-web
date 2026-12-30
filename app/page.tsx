@@ -179,6 +179,80 @@ const services = [
   },
 ] as const;
 
+const platformCategories = [
+  {
+    title: "Business Software",
+    eyebrow: "Workspaces",
+    description: "Accounting, billing, reports and operational tools for growing businesses.",
+    icon: Calculator,
+    gradient: "from-blue-700 to-indigo-700",
+    links: [
+      { label: "Accounting workspace", href: "/login" },
+      { label: "Lead and invoice tools", href: "/admin/accounting" },
+    ],
+  },
+  {
+    title: "Online Shop",
+    eyebrow: "Marketplaces",
+    description: "Browse and manage phones, jewellery and personalized product collections.",
+    icon: ShoppingBag,
+    gradient: "from-amber-600 to-orange-700",
+    links: [
+      { label: "Shop home", href: "/shop" },
+      { label: "Phones", href: "/phones" },
+      { label: "Jewellery", href: "/artificial-jewellery" },
+      { label: "Custom products", href: "/customized-products" },
+    ],
+  },
+  {
+    title: "e-Mitra & Documents",
+    eyebrow: "Citizen Services",
+    description: "Search services and prepare commonly used income, domicile and caste forms.",
+    icon: IdCard,
+    gradient: "from-cyan-700 to-blue-700",
+    links: [
+      { label: "All service portals", href: "/services" },
+      { label: "Fillable forms", href: "/services" },
+    ],
+  },
+  {
+    title: "Hotel & Resort",
+    eyebrow: "Hospitality Software",
+    description: "Private hotel management, bookings, reports and QR room service tools.",
+    icon: Hotel,
+    gradient: "from-violet-700 to-fuchsia-700",
+    links: [
+      { label: "Software demo", href: "/hotel-demo" },
+      { label: "Owner sign in", href: "/resort-login" },
+      { label: "Create workspace", href: "/resort-signup" },
+    ],
+  },
+  {
+    title: "Goshala",
+    eyebrow: "Gau Seva",
+    description: "Explore the Goshala story or manage cattle, inventory, staff and donations.",
+    icon: Heart,
+    gradient: "from-emerald-700 to-teal-700",
+    links: [
+      { label: "Goshala website", href: "/shree-shyam-goshala" },
+      { label: "Management demo", href: "/goshala?demo=1" },
+      { label: "Owner sign in", href: "/goshala/login" },
+    ],
+  },
+  {
+    title: "Website Solutions",
+    eyebrow: "Digital Development",
+    description: "Custom websites, travel platforms, CRM systems and business software.",
+    icon: Code2,
+    gradient: "from-slate-700 to-slate-950",
+    links: [
+      { label: "View development services", href: "/#web-design" },
+      { label: "Travel demo", href: "/travel-demo" },
+      { label: "Resort website demo", href: "/resort-demo" },
+    ],
+  },
+] as const;
+
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -224,6 +298,7 @@ export default function Home() {
           </Link>
           <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 md:flex">
             <Link className="transition hover:text-blue-700" href="/">Home</Link>
+            <a className="transition hover:text-blue-700" href="#explore">Categories</a>
             <a className="transition hover:text-blue-700" href="#about">About Us</a>
           </nav>
           <a
@@ -239,6 +314,7 @@ export default function Home() {
         </div>
         <nav aria-label="Mobile main navigation" className="mx-auto flex max-w-7xl justify-center gap-8 px-4 pb-3 text-sm font-medium text-slate-600 md:hidden">
           <Link className="transition hover:text-blue-700" href="/">Home</Link>
+          <Link className="transition hover:text-blue-700" href="/#explore">Categories</Link>
           <Link className="transition hover:text-blue-700" href="/#about">About Us</Link>
         </nav>
       </header>
@@ -299,6 +375,61 @@ export default function Home() {
                 priority
                 className="h-auto w-full drop-shadow-2xl"
               />
+            </div>
+          </div>
+        </section>
+
+        <section id="explore" className="scroll-mt-8 bg-white px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+                  Explore Shree Shyam
+                </span>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+                  Every platform, organized by purpose
+                </h2>
+              </div>
+              <p className="max-w-md text-sm leading-6 text-slate-600 sm:text-base">
+                Choose a category below to reach the marketplace, software workspace,
+                public service, website demo or management platform you need.
+              </p>
+            </div>
+
+            <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {platformCategories.map((category) => (
+                <article
+                  key={category.title}
+                  className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_8px_30px_-24px_rgba(15,23,42,0.45)] transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${category.gradient} text-white shadow-sm`}>
+                      <category.icon aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                        {category.eyebrow}
+                      </p>
+                      <h3 className="mt-1 text-lg font-bold text-slate-950">{category.title}</h3>
+                    </div>
+                  </div>
+                  <p className="mt-4 min-h-12 text-sm leading-6 text-slate-600">
+                    {category.description}
+                  </p>
+                  <nav aria-label={`${category.title} pages`} className="mt-5 grid gap-2 border-t border-slate-100 pt-4">
+                    {category.links.map((link) => (
+                      <Link
+                        key={`${category.title}-${link.label}`}
+                        href={link.href}
+                        className="group/link flex min-h-10 items-center justify-between rounded-lg px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-blue-700"
+                      >
+                        {link.label}
+                        <span aria-hidden="true" className="transition-transform group-hover/link:translate-x-1">→</span>
+                      </Link>
+                    ))}
+                  </nav>
+                </article>
+              ))}
             </div>
           </div>
         </section>
