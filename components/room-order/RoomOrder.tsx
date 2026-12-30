@@ -9,6 +9,7 @@ type MenuEntry = Pick<HotelMenuItem, 'id' | 'name_en' | 'name_hi' | 'category' |
 type RoomOrdering = {
   hotel_name: string
   room_number: number
+  enabled?: boolean
   can_order: boolean
   menu: MenuEntry[]
   orders: Array<{ id: string; items: OrderItem[]; total_amount: number; status: OrderStatus; created_at: string }>
@@ -33,6 +34,7 @@ export default function RoomOrder({ token }: { token: string }) {
   const [message, setMessage] = useState('')
   const [cart, setCart] = useState<Record<string, number>>({})
   const [note, setNote] = useState('')
+  const [pin, setPin] = useState('')
   const [isPlacing, setIsPlacing] = useState(false)
   // Reused when retrying an unchanged cart, so a lost response cannot order twice.
   const orderId = useRef<string | null>(null)
@@ -87,19 +89,25 @@ export default function RoomOrder({ token }: { token: string }) {
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!cartItems.length || isPlacing) return
+    if (!cartItems.length || pin.length !== 4 || isPlacing) return
     setIsPlacing(true)
     setMessage('')
     setOrderError('')
     orderId.current ??= createId()
     try {
-      const { error } = await createClient().rpc('place_room_order', {
+      const { data: placedId, error } = await createClient().rpc('place_room_order', {
         p_token: token,
         p_order_id: orderId.current,
         p_items: cartItems.map((item) => ({ id: item.id, quantity: cart[item.id] })),
         p_note: note,
+        p_pin: pin,
       })
       if (error) throw error
+      if (!placedId) {
+        setPin('')
+        setOrderError('Wrong PIN · गलत PIN. Please check with the front desk.')
+        return
+      }
       orderId.current = null
       setCart({})
       setNote('')
@@ -123,7 +131,11 @@ export default function RoomOrder({ token }: { token: string }) {
       </header>
 
       {loadError && <p className={styles.error} role="alert">{loadError}</p>}
-      {!data.can_order && <p className={styles.notice}>Ordering is available only after check-in. Please contact the front desk.</p>}
+      {!data.can_order && (
+        <p className={styles.notice}>
+          {data.enabled === false ? 'QR ordering is turned off. Please call the front desk.' : 'Ordering is available only after check-in. Please contact the front desk.'}
+        </p>
+      )}
       {message && <p className={styles.success} role="status">{message}</p>}
 
       {data.orders.length > 0 && (
@@ -162,7 +174,7 @@ export default function RoomOrder({ token }: { token: string }) {
             ))}
           </section>
         ))}
-        {!data.menu.length && <p className={styles.notice}>No dishes are available right now.</p>}
+        {!data.menu.length && data.enabled !== false && <p className={styles.notice}>No dishes are available right now.</p>}
 
         {data.can_order && (
           <div className={styles.checkout}>
@@ -170,8 +182,12 @@ export default function RoomOrder({ token }: { token: string }) {
               Special instructions
               <input value={note} maxLength={200} disabled={isPlacing} placeholder="Less spicy, no onion…" onChange={(event) => { orderId.current = null; setNote(event.target.value) }} />
             </label>
+            <label>
+              Stay PIN (given at check-in)
+              <input value={pin} inputMode="numeric" autoComplete="off" maxLength={4} disabled={isPlacing} placeholder="4 digits" onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))} />
+            </label>
             {orderError && <p className={styles.error} role="alert">{orderError}</p>}
-            <button type="submit" disabled={!cartItems.length || isPlacing}>
+            <button type="submit" disabled={!cartItems.length || pin.length !== 4 || isPlacing}>
               {isPlacing ? 'Sending…' : `Place order · ${itemCount} item${itemCount === 1 ? '' : 's'} · ${formatCurrency(total)}`}
             </button>
             <small>Includes 5% GST · Added to your room bill</small>

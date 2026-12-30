@@ -1,15 +1,33 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { Printer, QrCode, RefreshCw } from 'lucide-react'
+import { KeyRound, Printer, QrCode, RefreshCw } from 'lucide-react'
 import { toDataURL } from 'qrcode'
 import { createId, type HotelRoom } from './data'
 import styles from './HotelDemo.module.css'
 
 type RoomCode = { roomId: string; roomNumber: number; url: string; image: string }
 
+type StayPin = { reservationId: string; pin: string; locked: boolean }
+
 const CODES_TABLE = 'hotel_room_qr_codes'
+const PINS_TABLE = 'hotel_stay_pins'
+
+// PINs by room, for guests who are checked in now.
+async function fetchPins(database: SupabaseClient, propertyId: string) {
+  const { data, error } = await database.from(PINS_TABLE)
+    .select('reservation_id, pin, failed_attempts, hotel_reservations!inner(room_id, created_at)')
+    .eq('property_id', propertyId)
+    .eq('hotel_reservations.status', 'checked_in')
+  if (error) throw error
+  const rows = data as unknown as Array<{ reservation_id: string; pin: string; failed_attempts: number; hotel_reservations: { room_id: string; created_at: string } }>
+  rows.sort((a, b) => Date.parse(a.hotel_reservations.created_at) - Date.parse(b.hotel_reservations.created_at))
+  return Object.fromEntries(rows.map((row): [string, StayPin] => [
+    row.hotel_reservations.room_id,
+    { reservationId: row.reservation_id, pin: row.pin, locked: row.failed_attempts >= 5 },
+  ]))
+}
 
 function printCodes(hotelName: string, codes: RoomCode[]) {
   const page = window.open('', '_blank')
@@ -47,6 +65,46 @@ export default function RoomQrCodes({ client, propertyId, hotelName, rooms }: {
   const [siteUrl, setSiteUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // null until the saved setting has been read.
+  const [enabled, setEnabled] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    if (!client) return
+    let active = true
+    void client.from('hotel_properties').select('qr_ordering_enabled').eq('id', propertyId).single()
+      .then(({ data, error: readError }) => {
+        if (!active) return
+        if (readError) setError(`Could not read the QR ordering setting: ${readError.message}`)
+        else setEnabled(Boolean(data.qr_ordering_enabled))
+      })
+    return () => {
+      active = false
+    }
+  }, [client, propertyId])
+
+  const [pins, setPins] = useState<Record<string, StayPin>>({})
+  const showingCodes = enabled === true && codes.length > 0
+
+  // Check-ins and wrong attempts happen while the codes are on screen.
+  useEffect(() => {
+    if (!client || !showingCodes) return
+    const timer = window.setInterval(() => {
+      void fetchPins(client, propertyId).then(setPins).catch((caught) => console.error('Unable to refresh stay PINs.', caught))
+    }, 5_000)
+    return () => window.clearInterval(timer)
+  }, [client, propertyId, showingCodes])
+
+  function changeEnabled(next: boolean) {
+    void run(async (database) => {
+      const { error: saveError } = await database.from('hotel_properties')
+        .update({ qr_ordering_enabled: next })
+        .eq('id', propertyId)
+        .select('id')
+        .single()
+      if (saveError) throw saveError
+      setEnabled(next)
+    })
+  }
 
   async function run(action: (database: SupabaseClient) => Promise<void>) {
     if (!client) {
@@ -59,7 +117,7 @@ export default function RoomQrCodes({ client, propertyId, hotelName, rooms }: {
       await action(client)
     } catch (caught) {
       const message = typeof caught === 'object' && caught !== null && 'message' in caught ? String(caught.message) : 'Database error.'
-      setError(`Could not prepare the QR codes: ${message}`)
+      setError(`QR ordering could not be updated: ${message}`)
     } finally {
       setBusy(false)
     }
@@ -76,6 +134,7 @@ export default function RoomQrCodes({ client, propertyId, hotelName, rooms }: {
     const stored = await database.from(CODES_TABLE).select('room_id, token').eq('property_id', propertyId)
     if (stored.error) throw stored.error
     const tokens = new Map(stored.data.map((row) => [row.room_id as string, row.token as string]))
+    setPins(await fetchPins(database, propertyId))
     const sorted = [...rooms].sort((a, b) => a.room_number - b.room_number)
     setCodes(await Promise.all(sorted.filter((room) => tokens.has(room.id)).map(async (room) => {
       const url = `${base}/order/${tokens.get(room.id)}`
@@ -94,18 +153,40 @@ export default function RoomQrCodes({ client, propertyId, hotelName, rooms }: {
     })
   }
 
+  function replacePin(roomNumber: number, stay: StayPin) {
+    if (!window.confirm(`Make a new PIN for Room ${roomNumber}? Tell the guest the new one.`)) return
+    void run(async (database) => {
+      const pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10_000).padStart(4, '0')
+      const { error: updateError } = await database.from(PINS_TABLE)
+        .update({ pin, failed_attempts: 0 })
+        .eq('reservation_id', stay.reservationId)
+        .select('reservation_id')
+        .single()
+      if (updateError) throw updateError
+      setPins(await fetchPins(database, propertyId))
+    })
+  }
+
   return (
     <section className={styles.surfaceCard}>
       <div className={styles.surfaceHeader}>
         <div><p className={styles.eyebrow}>ROOM SERVICE</p><h2>Room QR codes</h2></div>
-        {codes.length > 0 && <button type="button" className={styles.secondaryButton} onClick={() => { if (!printCodes(hotelName, codes)) setError('Allow pop-ups for this site to print the codes.') }}><Printer size={16} /> Print all</button>}
+        {enabled && codes.length > 0 && <button type="button" className={styles.secondaryButton} onClick={() => { if (!printCodes(hotelName, codes)) setError('Allow pop-ups for this site to print the codes.') }}><Printer size={16} /> Print all</button>}
       </div>
+      <label className={styles.roomQrSwitch}>
+        <input type="checkbox" role="switch" checked={enabled === true} disabled={enabled === null || busy} onChange={(event) => changeEnabled(event.target.checked)} />
+        QR ordering is {enabled === null ? '…' : enabled ? 'ON' : 'OFF'}
+      </label>
+      {!client && <p className={styles.mutedNote}>QR ordering needs a database connection.</p>}
+      {error && <p className={styles.menuFormError} role="alert">{error}</p>}
+      {enabled === false && <p className={styles.mutedNote}>Guests cannot order by QR code, including codes already printed. Turn it on to use room QR codes.</p>}
+      {enabled && <>
       <p className={styles.mutedNote}>Place each code in its room. Guests scan it to order food; ordering works only while the room is checked in.</p>
+      <p className={styles.mutedNote}>Each check-in gets a new stay PIN. Tell it to the guest; it is needed to order and is never printed on the QR card.</p>
       <label className={styles.field}>Website address guests will open
         <input type="url" value={siteUrl} onChange={(event) => { setSiteUrl(event.target.value); setCodes([]) }} placeholder="Leave empty to use this site, or enter https://your-domain.com" />
       </label>
-      <button type="button" className={styles.primaryButton} disabled={busy || !rooms.length} onClick={() => void run(loadCodes)}><QrCode size={16} /> {busy ? 'Preparing…' : 'Show QR codes'}</button>
-      {error && <p className={styles.menuFormError} role="alert">{error}</p>}
+      <button type="button" className={styles.primaryButton} disabled={busy || !rooms.length} onClick={() => void run(loadCodes)}><QrCode size={16} /> {busy ? 'Preparing…' : 'Show QR codes & PINs'}</button>
       {codes.some((code) => /\/\/(localhost|127\.0\.0\.1)/.test(code.url)) && <p className={styles.menuFormError} role="status">These codes point to this computer and will not open on a guest&apos;s phone. Enter your website address above before printing.</p>}
       {codes.length > 0 && (
         <div className={styles.roomQrGrid}>
@@ -114,12 +195,20 @@ export default function RoomQrCodes({ client, propertyId, hotelName, rooms }: {
               {/* eslint-disable-next-line @next/next/no-img-element -- generated data URL */}
               <img src={code.image} alt={`QR code for Room ${code.roomNumber}`} />
               <figcaption>Room {code.roomNumber}</figcaption>
+              {pins[code.roomId] ? (
+                <>
+                  <span>Stay PIN <strong className={styles.roomQrPin}>{pins[code.roomId].pin}</strong></span>
+                  {pins[code.roomId].locked && <span className={styles.menuFormError} role="status">Locked after wrong tries</span>}
+                  <button type="button" className={styles.softButton} disabled={busy} onClick={() => replacePin(code.roomNumber, pins[code.roomId])}><KeyRound size={14} /> New PIN</button>
+                </>
+              ) : <span>PIN appears after check-in</span>}
               <a href={code.url} target="_blank" rel="noreferrer">Open order page</a>
               <button type="button" className={styles.softButton} disabled={busy} onClick={() => replaceCode(code)}><RefreshCw size={14} /> New code</button>
             </figure>
           ))}
         </div>
       )}
+      </>}
     </section>
   )
 }

@@ -1979,6 +1979,20 @@
   line-height: 1.5;
 }
 
+.roomQrSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.roomQrSwitch input {
+  width: 18px;
+  height: 18px;
+}
+
 .roomQrGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -2004,6 +2018,11 @@
 
 .roomQrGrid figcaption {
   font-weight: 700;
+}
+
+.roomQrPin {
+  font-size: 18px;
+  letter-spacing: 3px;
 }
 
 .roomQrGrid a {
