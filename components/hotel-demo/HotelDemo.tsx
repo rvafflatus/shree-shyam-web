@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   Banknote,
   BedDouble,
-  BellRing,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -44,7 +43,6 @@ import {
   createOwnerSeedData,
   createSeedData,
   DEMO_PROPERTY_ID,
-  DEMO_PROPERTY_NAME,
   localDate,
   TABLES,
   type HotelDemoData,
@@ -58,7 +56,6 @@ import {
   type OrderStatus,
   type PaymentMode,
   type ReservationStatus,
-  type RoomCategory,
 } from './data'
 import { hotelLanguages, hotelText, isHotelLanguage, type HotelLanguage, type HotelText } from './languages'
 import { fetchHotelRows } from './hotel-rows'
@@ -69,7 +66,7 @@ import { bookingReportCsv, buildBookingReport, emptyReportFilters, type ReportFi
 import RoomQrCodes from './RoomQrCodes'
 import styles from './HotelDemo.module.css'
 
-type TabId = 'frontdesk' | 'assistant' | 'guest' | 'channels' | 'reports'
+type TabId = 'frontdesk' | 'assistant' | 'guest' | 'bookings' | 'reports'
 type ChatMessage = { id: string; from: 'staff' | 'assistant'; text: string; time: string }
 type CheckInValues = {
   guestName: string
@@ -248,11 +245,11 @@ const tabs: Array<{ id: TabId; label: HotelText; icon: typeof Hotel }> = [
   { id: 'frontdesk', label: 'frontDesk', icon: BedDouble },
   { id: 'assistant', label: 'assistant', icon: MessageCircle },
   { id: 'guest', label: 'guest', icon: QrCode },
-  { id: 'channels', label: 'channels', icon: RefreshCw },
+  { id: 'bookings', label: 'bookings', icon: CalendarDays },
   { id: 'reports', label: 'reports', icon: IndianRupee },
 ]
 
-const otaNames = ['MakeMyTrip', 'Goibibo', 'Booking.com', 'Airbnb', 'Agoda', 'Expedia', 'Cleartrip', 'EaseMyTrip']
+const bookingSources = ['Walk-in', 'Phone', 'WhatsApp', 'Direct', 'MakeMyTrip', 'Goibibo', 'Booking.com', 'Agoda', 'Airbnb', 'Other']
 const subscribeToNothing = () => () => {}
 const languageStorageKey = 'hotel-dashboard-language'
 const languageChangeEvent = 'hotel-dashboard-language-change'
@@ -554,18 +551,13 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
   const [specialInstructions, setSpecialInstructions] = useState('')
   const [selfCheckIn, setSelfCheckIn] = useState({ name: '', phone: '', id: '', arrival: '14:00' })
   const [reminderLogs, setReminderLogs] = useState<Array<{ room: number; phone: string; guest: string; time: string }>>([])
-  const [otaAlert, setOtaAlert] = useState<HotelRoom | null>(null)
-  const [isSyncing, setIsSyncing] = useState(false)
-  const [syncProgress, setSyncProgress] = useState(0)
-  const [rateChange, setRateChange] = useState(8)
-  const [channelRates, setChannelRates] = useState(4800)
-  const [bookingForm, setBookingForm] = useState({ checkIn: localDate(1), checkOut: localDate(2), category: 'Standard' as RoomCategory, name: '', phone: '', guests: 2 })
+  const [bookingForm, setBookingForm] = useState({ checkIn: localDate(1), checkOut: localDate(2), roomId: '', source: bookingSources[0], name: '', phone: '', guests: 2 })
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const t = (key: HotelText) => hotelText(language, key)
-  const bookingCategories = Array.from(new Set(hotelData.rooms.map((room) => room.category)))
-  const bookingCategory = bookingCategories.includes(bookingForm.category)
-    ? bookingForm.category
-    : bookingCategories[0] ?? ''
+  const availableRoomsForDates = hotelData.rooms.filter((room) =>
+    isRoomAvailableForDates(room, hotelData.reservations, bookingForm.checkIn, bookingForm.checkOut),
+  )
+  const bookingRoom = availableRoomsForDates.find((room) => room.id === bookingForm.roomId) ?? availableRoomsForDates[0]
 
   const showToast = useCallback((message: string) => {
     const id = createId()
@@ -1094,49 +1086,6 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     showToast(`Room ${room.room_number} is clean and available.`)
   }
 
-  function simulateOtaBooking() {
-    const checkIn = localDate(1)
-    const checkOut = localDate(3)
-    const room = hotelData.rooms.find((item) =>
-      isRoomAvailableForDates(item, hotelData.reservations, checkIn, checkOut),
-    )
-    if (!room) {
-      showToast(`No clean room is available for the OTA dates ${formatBookingDate(checkIn)} – ${formatBookingDate(checkOut)}.`)
-      return
-    }
-    const names = ['Ananya Mehta', 'Vikram Joshi', 'Ishita Rao', 'Dev Malhotra']
-    const guest = names[hotelData.reservations.length % names.length]
-    const booking: HotelReservation = {
-      id: createId(),
-      property_id: propertyId,
-      room_id: room.id,
-      booking_code: `OTA-${createId().slice(-5).toUpperCase()}`,
-      source: ['MakeMyTrip', 'Booking.com', 'Goibibo'][hotelData.reservations.length % 3],
-      guest_name: guest,
-      guest_phone: '98XXX 12XXX',
-      id_type: null,
-      id_number: null,
-      adult_count: 2,
-      child_count: 0,
-      arrival_time: null,
-      check_in: checkIn,
-      check_out: checkOut,
-      total_amount: room.base_rate * 2 * (room.base_rate > 7500 ? 1.18 : 1.12),
-      paid_amount: 0,
-      status: 'confirmed',
-      created_at: new Date().toISOString(),
-    }
-    const bookedRoom = { ...room, status: 'reserved' as const, current_guest_name: guest, current_guest_phone: '98XXX 12XXX', check_in_date: checkIn, check_out_date: checkOut }
-    setHotelData((current) => ({
-      ...current,
-      reservations: [...current.reservations, booking],
-    }))
-    void saveRows(TABLES.reservations, [booking])
-    setOtaAlert(bookedRoom)
-    generateChime()
-    window.setTimeout(() => setOtaAlert((current) => current?.id === bookedRoom.id ? null : current), 6500)
-  }
-
   function resetDemo() {
     if (isPrivateWorkspace) return
     const seed = createSeedData()
@@ -1144,7 +1093,6 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     setCart({})
     setReminderLogs([])
     setFocusedChat(initialMessages)
-    setOtaAlert(null)
     setInvoiceRoom(null)
     setRoomDrawerId(null)
     const client = supabaseClient
@@ -1322,7 +1270,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     setGuestMode('dining')
   }
 
-  function bookDirectly(event: FormEvent<HTMLFormElement>) {
+  function addBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!bookingForm.checkIn || !bookingForm.checkOut || bookingForm.checkOut <= bookingForm.checkIn) {
       showToast('Choose a check-out date after check-in.')
@@ -1332,12 +1280,9 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       showToast('Enter guest name and phone to continue.')
       return
     }
-    const room = hotelData.rooms.find((item) =>
-      item.category === bookingCategory &&
-      isRoomAvailableForDates(item, hotelData.reservations, bookingForm.checkIn, bookingForm.checkOut),
-    )
+    const room = bookingRoom
     if (!room) {
-      showToast(`No clean ${bookingCategory} room is available for those dates.`)
+      showToast('No clean room is available for those dates.')
       return
     }
     const nights = bookingNights(bookingForm.checkIn, bookingForm.checkOut)
@@ -1346,8 +1291,8 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       id: createId(),
       property_id: propertyId,
       room_id: room.id,
-      booking_code: `DIR-${createId().slice(-5).toUpperCase()}`,
-      source: 'Direct',
+      booking_code: `BK-${createId().slice(-5).toUpperCase()}`,
+      source: bookingForm.source,
       guest_name: bookingForm.name.trim(),
       guest_phone: bookingForm.phone.trim(),
       id_type: null,
@@ -1367,21 +1312,8 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       reservations: [...current.reservations, booking],
     }))
     void saveRows(TABLES.reservations, [booking])
-    setBookingForm((current) => ({ ...current, name: '', phone: '' }))
-    showToast(`Direct booking ${booking.booking_code} confirmed · Room ${room.room_number} reserved for ${formatBookingDate(booking.check_in)} – ${formatBookingDate(booking.check_out)}.`)
-  }
-
-  async function syncAllChannels() {
-    if (isSyncing) return
-    setIsSyncing(true)
-    setSyncProgress(0)
-    for (const progress of [18, 38, 63, 84, 100]) {
-      await new Promise((resolve) => window.setTimeout(resolve, 270))
-      setSyncProgress(progress)
-    }
-    setChannelRates((current) => Math.round(current * (1 + rateChange / 100)))
-    setIsSyncing(false)
-    showToast('Demo rates and inventory preview refreshed across all 8 channels.')
+    setBookingForm((current) => ({ ...current, roomId: '', name: '', phone: '' }))
+    showToast(`${booking.source} booking ${booking.booking_code} saved · Room ${room.room_number} reserved for ${formatBookingDate(booking.check_in)} – ${formatBookingDate(booking.check_out)}.`)
   }
 
   function downloadNightAudit() {
@@ -1511,7 +1443,6 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
           <section className={styles.surfaceCard}>
             <div className={styles.surfaceHeader}>
               <div><p className={styles.eyebrow}>{t('liveInventory')}</p><h2>{t('roomBoard')}</h2></div>
-              <button className={styles.softButton} type="button" onClick={simulateOtaBooking}><BellRing size={16} /> {t('simulateOta')}</button>
             </div>
             <div className={styles.roomLegend}>
               {(['vacant', 'occupied', 'reserved', 'dirty', 'payment_pending'] as const).map((status) => (
@@ -1680,44 +1611,30 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
     )
   }
 
-  function renderChannels() {
-    const availableRoomsForDates = hotelData.rooms.filter((room) =>
-      isRoomAvailableForDates(room, hotelData.reservations, bookingForm.checkIn, bookingForm.checkOut),
-    )
-    const availableCategoryRooms = availableRoomsForDates.filter((room) => room.category === bookingCategory)
+  function renderBookings() {
     const upcomingBookings = hotelData.reservations
       .filter((booking) => booking.status === 'confirmed' && booking.check_out > localDate())
       .sort((a, b) => a.check_in.localeCompare(b.check_in))
+    const nights = bookingNights(bookingForm.checkIn, bookingForm.checkOut)
     return (
       <div className={styles.tabContent}>
-        <SectionIntro eyebrow="CONNECTED DISTRIBUTION" title="A view of every channel" subtitle="Keep inventory in sync and give guests a direct way to book without commission." />
-        <section className={styles.channelHero}><div><span className={styles.liveTag}><i /> CHANNEL MANAGER</span><h2>सभी channels, एक साथ</h2><p>One live room pool · consistent rates · fewer double bookings.</p></div><div className={styles.channelHeroMetric}><b>{availableRoomsForDates.length}</b><span>rooms available for {formatBookingDate(bookingForm.checkIn)}</span></div><div className={styles.channelHeroPattern}>↗</div></section>
-        <section className={styles.surfaceCard}>
-        <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>DEMO CHANNEL STATES</p><h2>OTA sync board <span>रियल-टाइम इन्वेंट्री preview</span></h2></div><span className={styles.syncStatus}><CheckCircle2 size={15} /> Demo sync ready</span></div>
-        <p className={styles.channelDisclosure}>Interactive simulation only · no live OTA accounts, rates, or inventory are connected.</p>
-        <div className={styles.otaGrid}>{otaNames.map((name, index) => <div className={styles.otaCard} key={name}><span className={`${styles.otaLogo} ${styles[`otaLogo${index % 4}`]}`}>{name.slice(0, 1)}</span><div><b>{name}</b><small><Check size={12} /> Demo synced · {availableRoomsForDates.length} rooms</small></div><span className={styles.otaRate}>{formatCurrency(channelRates)}<small>/night</small></span></div>)}</div>
-          <div className={styles.syncControls}><label>Rate increase <b>{rateChange}%</b><input type="range" min="0" max="25" value={rateChange} onChange={(event) => setRateChange(Number(event.target.value))} /></label><button className={styles.primaryButton} type="button" onClick={() => void syncAllChannels()} disabled={isSyncing}><RefreshCw size={16} className={isSyncing ? styles.spinning : ''} />{isSyncing ? `Syncing ${syncProgress}%` : 'Bulk update rates & sync all OTAs'}</button></div>
-          {isSyncing && <div className={styles.progressTrack}><span style={{ width: `${syncProgress}%` }} /></div>}
-        </section>
-        <div className={styles.bookingSection}>
-          <section className={styles.bookingStory}><span className={styles.zeroCommission}>0% COMMISSION</span><h2>सीधे बुक करें.<br />ज़्यादा कमाएँ.</h2><p>Give every guest a beautiful direct booking experience. Your room inventory updates instantly when they reserve.</p><div className={styles.bookingBenefits}><span><CheckCircle2 size={15} /> No OTA commission</span><span><CheckCircle2 size={15} /> Instant room reservation</span><span><CheckCircle2 size={15} /> Built for mobile guests</span></div><span className={styles.bookingDecor}>SS</span></section>
-          <form className={styles.bookingWidget} onSubmit={bookDirectly}>
-            <div className={styles.bookingWidgetTop}><span className={styles.hotelMarkSmall}><Hotel size={17} /></span><div><b>Book your stay</b><small>{DEMO_PROPERTY_NAME} · Jaipur</small></div><span className={styles.secureTag}><ShieldCheck size={13} /> Secure</span></div>
-            <div className={styles.dateFields}><label className={styles.field}>Check-in<input type="date" min={localDate()} value={bookingForm.checkIn} onChange={(event) => setBookingForm((current) => { const checkIn = event.target.value; return { ...current, checkIn, checkOut: current.checkOut <= checkIn ? addBookingDays(checkIn, 1) : current.checkOut } })} /></label><label className={styles.field}>Check-out<input type="date" min={addBookingDays(bookingForm.checkIn, 1)} value={bookingForm.checkOut} onChange={(event) => setBookingForm((current) => ({ ...current, checkOut: event.target.value }))} /></label></div>
-            <label className={styles.field}>Room category<select value={bookingCategory} onChange={(event) => setBookingForm((current) => ({ ...current, category: event.target.value }))}>{bookingCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
-            <div className={styles.dateFields}><label className={styles.field}>Guest name<input required value={bookingForm.name} onChange={(event) => setBookingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Full name" /></label><label className={styles.field}>Phone<input required value={bookingForm.phone} onChange={(event) => setBookingForm((current) => ({ ...current, phone: event.target.value }))} placeholder="+91" /></label></div>
-            <label className={styles.guestCount}><Users size={16} /> Guests <select value={bookingForm.guests} onChange={(event) => setBookingForm((current) => ({ ...current, guests: Number(event.target.value) }))}><option value={1}>1 guest</option><option value={2}>2 guests</option><option value={3}>3 guests</option><option value={4}>4 guests</option></select></label>
-            <p className={styles.bookingAvailabilityNote} role="status">{availableCategoryRooms.length} {bookingCategory} room{availableCategoryRooms.length === 1 ? '' : 's'} available · {formatBookingDate(bookingForm.checkIn)} – {formatBookingDate(bookingForm.checkOut)}</p>
-            <button type="submit" className={styles.bookingButton}>Check availability <ArrowUpRight size={16} /></button>
-            <p className={styles.widgetFootnote}>Demo reservation only · No payment is collected</p>
-          </form>
-        </div>
+        <SectionIntro eyebrow="FRONT DESK" title="All your bookings in one place" subtitle="Add walk-in, phone and booking-site reservations so the same room is not sold twice." />
+        <form className={styles.bookingWidget} onSubmit={addBooking}>
+          <div className={styles.bookingWidgetTop}><span className={styles.hotelMarkSmall}><Hotel size={17} /></span><div><b>Add booking</b><small>{hotelData.property.name}</small></div></div>
+          <div className={styles.dateFields}><label className={styles.field}>Check-in<input type="date" min={localDate()} value={bookingForm.checkIn} onChange={(event) => setBookingForm((current) => { const checkIn = event.target.value; return { ...current, checkIn, checkOut: current.checkOut <= checkIn ? addBookingDays(checkIn, 1) : current.checkOut } })} /></label><label className={styles.field}>Check-out<input type="date" min={addBookingDays(bookingForm.checkIn, 1)} value={bookingForm.checkOut} onChange={(event) => setBookingForm((current) => ({ ...current, checkOut: event.target.value }))} /></label></div>
+          <div className={styles.dateFields}><label className={styles.field}>Room<select value={bookingRoom?.id ?? ''} disabled={!bookingRoom} onChange={(event) => setBookingForm((current) => ({ ...current, roomId: event.target.value }))}>{availableRoomsForDates.map((room) => <option key={room.id} value={room.id}>Room {room.room_number} · {room.category} · {formatCurrency(room.base_rate)}</option>)}{!bookingRoom && <option value="">No room available</option>}</select></label><label className={styles.field}>Source<select value={bookingForm.source} onChange={(event) => setBookingForm((current) => ({ ...current, source: event.target.value }))}>{bookingSources.map((source) => <option key={source} value={source}>{source}</option>)}</select></label></div>
+          <div className={styles.dateFields}><label className={styles.field}>Guest name<input required value={bookingForm.name} onChange={(event) => setBookingForm((current) => ({ ...current, name: event.target.value }))} placeholder="Full name" /></label><label className={styles.field}>Phone<input required value={bookingForm.phone} onChange={(event) => setBookingForm((current) => ({ ...current, phone: event.target.value }))} placeholder="+91" /></label></div>
+          <label className={styles.guestCount}><Users size={16} /> Guests <select value={bookingForm.guests} onChange={(event) => setBookingForm((current) => ({ ...current, guests: Number(event.target.value) }))}><option value={1}>1 guest</option><option value={2}>2 guests</option><option value={3}>3 guests</option><option value={4}>4 guests</option></select></label>
+          <p className={styles.bookingAvailabilityNote} role="status">{availableRoomsForDates.length} room{availableRoomsForDates.length === 1 ? '' : 's'} available · {formatBookingDate(bookingForm.checkIn)} – {formatBookingDate(bookingForm.checkOut)}</p>
+          <button type="submit" className={styles.bookingButton} disabled={!bookingRoom}>Save booking <ArrowUpRight size={16} /></button>
+          <p className={styles.widgetFootnote}>{bookingRoom ? `${nights} night${nights === 1 ? '' : 's'} at the room rate, with GST. ` : ''}Booking sites are not updated automatically: reduce the room there yourself.</p>
+        </form>
         <section className={styles.surfaceCard}>
           <div className={styles.surfaceHeader}><div><p className={styles.eyebrow}>ROOM-BY-ROOM DATES</p><h2>Upcoming reservations <span>बुकिंग की तारीखें</span></h2></div><span className={styles.reportTotal}>{upcomingBookings.length} stays</span></div>
           {upcomingBookings.length ? <div className={styles.bookingScheduleList}>{upcomingBookings.map((booking) => {
             const room = hotelData.rooms.find((item) => item.id === booking.room_id)
             return <div className={styles.bookingScheduleRow} key={booking.id}><b>Room {room?.room_number ?? '—'}</b><span>{booking.guest_name}</span><span>{formatBookingDate(booking.check_in)} – {formatBookingDate(booking.check_out)}</span><small>{booking.source} · {booking.booking_code}</small></div>
-          })}</div> : <p className={styles.channelDisclosure}>No upcoming reservations. Dates remain open based on room availability and housekeeping status.</p>}
+          })}</div> : <p className={styles.bookingEmpty}>No upcoming reservations.</p>}
         </section>
       </div>
     )
@@ -1830,7 +1747,6 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
         <div className={styles.headerActions}>
           <span className={`${styles.connectionBadge} ${connection === 'live' ? styles.connectionLive : connection === 'local' ? styles.connectionLocal : ''}`} title={connectionNote}><i />{pendingSaves > 0 ? 'Saving to cloud…' : connection === 'live' ? 'Supabase live' : connection === 'local' ? (isPrivateWorkspace ? 'Cloud unavailable' : 'Browser demo') : 'Connecting'}</span>
           <label className={styles.languageToggle}><Languages size={16} aria-hidden="true" /><select aria-label={t('selectLanguage')} value={language} onChange={(event) => changeLanguage(event.target.value)}>{Object.entries(hotelLanguages).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
-          {!isPrivateWorkspace && <button type="button" className={styles.otaHeaderButton} onClick={simulateOtaBooking} aria-label={t('simulateOta')}><BellRing size={16} /><span>{t('simulateOta')}</span></button>}
           {!isPrivateWorkspace && <button type="button" className={styles.resetButton} onClick={resetDemo} aria-label={t('reset')}><RefreshCw size={15} /><span>{t('reset')}</span></button>}
           <button type="button" className={styles.lockButton} onClick={() => void lockDemo()} aria-label={t(isPrivateWorkspace ? 'signOut' : 'lockDemo')}><LogOut size={15} /><span>{t(isPrivateWorkspace ? 'signOut' : 'lockDemo')}</span></button>
           <button type="button" className={styles.mobileMenuButton} onClick={() => setMobileMenuOpen((current) => !current)} aria-label="Toggle menu" aria-expanded={mobileMenuOpen} aria-controls="hotel-navigation"><Menu size={19} /></button>
@@ -1853,7 +1769,7 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
               {activeTab === 'frontdesk' && renderFrontDesk()}
               {activeTab === 'assistant' && renderAssistant()}
               {activeTab === 'guest' && renderGuestPortal()}
-              {activeTab === 'channels' && renderChannels()}
+              {activeTab === 'bookings' && renderBookings()}
               {activeTab === 'reports' && renderReports()}
             </>
           )}
@@ -1887,8 +1803,6 @@ export default function HotelDemo({ propertyId: workspacePropertyId }: { propert
       />}
 
       {invoiceRoom && <InvoiceModal room={invoiceRoom} property={hotelData.property} reservations={hotelData.reservations} orders={hotelData.orders.filter((order) => order.room_id === invoiceRoom.id)} payments={hotelData.payments.filter((payment) => payment.room_id === invoiceRoom.id)} onClose={() => setInvoiceRoom(null)} />}
-
-      {otaAlert && <div className={styles.otaToast} role="status"><span className={styles.otaPulse}><BellRing size={19} /></span><span><b>New OTA booking · {otaAlert.room_number}</b><small>{otaAlert.current_guest_name} · {formatCurrency(otaAlert.base_rate * 2 * (otaAlert.base_rate > 7500 ? 1.18 : 1.12))}</small><small>{hotelData.reservations.find((reservation) => reservation.room_id === otaAlert.id && reservation.status === 'confirmed')?.source ?? 'OTA'} · just now</small></span><button type="button" onClick={() => { setOtaAlert(null); setActiveTab('frontdesk'); setRoomDrawerId(otaAlert.id) }} aria-label="Open booking details"><ChevronRight size={18} /></button></div>}
 
       {toast && <div className={styles.toast} role="status"><CheckCircle2 size={17} />{toast.message}<button type="button" aria-label="Dismiss notification" onClick={() => setToast(null)}><X size={15} /></button></div>}
     </main>
